@@ -1,0 +1,81 @@
+API CI/CD)
+
+17.1 Why This Matters for .NET Developers Chapter 0 covered the basics: init, add, commit, push, pull. A production team needs more: a branching model everyone agrees on, commit messages that are machine-readable, and a CI pipeline that runs automatically on every push — the same role Azure DevOps pipelines or TeamCity played in your .NET shop, just configured in YAML instead of a visual designer.
+
+17.2 Git Mastery: Branching, Commits, and Pull Requests
+
+Branching models Model              How it works                              Best for Trunk-based        Short-lived feature branches, merged to   Teams shipping continuously main within days GitHub Flow        One main branch, feature branches, PR     Most small-to-mid teams review, merge, deploy Git Flow           develop + main + release/hotfix           Scheduled release cycles, larger branches                                  teams
+
+Conventional commits A structured commit message format that both humans and tools (changelogs, semantic version bumpers) can parse — the Git equivalent of consistently formatted log messages in a .NET application. feat: add Redis caching to the employee lookup endpoint fix: correct off-by-one error in salary band classification docs: update README with Alembic migration instructions refactor: extract cache-key generation into its own function test: add coverage for InsufficientBalanceError chore: bump fastapi to 0.115
+
+git pull: rebase vs. merge # Merge (default): creates a merge commit, preserves exact history git pull origin main
+
+# Rebase: replays your local commits on top of the latest remote history, # producing a linear history with no merge commit git pull --rebase origin main
+
+# Set rebase as the default pull behavior for this repo git config pull.rebase true
+
+A linear (rebased) history is easier to read in git log, but rebasing rewrites commit hashes — never rebase a branch that someone else has already pulled and built on, the same rule that applies to force-pushing a shared branch in any Git workflow, .NET or otherwise.
+
+Pull requests and resolving merge conflicts git checkout -b feature/redis-cache # ... make changes, commit ... git push -u origin feature/redis-cache # Open a Pull Request on GitHub, request review
+
+# If main has moved on and conflicts appear: git fetch origin git rebase origin/main # Git pauses at each conflicting file — edit the file to resolve the <<<<<<< markers git add <resolved-file> git rebase --continue git push --force-with-lease   # safe force-push: fails if someone else pushed to this branch meanwhile
+
+17.3 GitHub Actions in Depth: Workflow YAML Anatomy YAML key          What it defines on                The event(s) that trigger the workflow: push, pull_request, schedule, workflow_dispatch jobs              One or more independent units of work, each running on its own fresh runner runs-on           The runner OS/image, e.g. ubuntu-latest steps             The ordered sequence of actions/commands within a job uses              Runs a reusable, pre-built action from the marketplace, e.g. actions/checkout@v4 run               Runs a raw shell command directly
+
+name: CI
+
+on:
+
+Code example omitted from narration. See the full PDF for the code.
+
+jobs:
+
+Code example omitted from narration. See the full PDF for the code.
+
+version, in parallel
+
+Code example omitted from narration. See the full PDF for the code.
+
+matrix builds run the identical job once per combination of listed values, in parallel — the direct equivalent of a multi-configuration build (Debug/Release x x86/x64) in an Azure DevOps pipeline, except GitHub spins up a completely fresh, isolated runner for each one.
+
+GitHub Encrypted Secrets Settings -> Secrets and variables -> Actions -> New repository secret stores a value that is never printed in logs and is injected only at runtime via secrets.NAME — the direct GitHub equivalent of Azure Key Vault references in a .NET pipeline.
+
+17.4 Hands-On: Groq API + GitHub Actions PR Reviewer A workflow that reads every pull request’s diff, sends it to Groq’s fast Llama inference for an automated code and accessibility review, and posts the result as a PR comment — a free, fast alternative to a paid AI code-review service, running entirely in your own CI.
+
+.github/workflows/groq-pr-reviewer.yml name: Groq PR Reviewer
+
+on: pull_request: types: [opened, synchronize]
+
+jobs:
+
+Code example omitted from narration. See the full PDF for the code.
+
+base branch
+
+Code example omitted from narration. See the full PDF for the code.
+
+pr.diff
+
+Code example omitted from narration. See the full PDF for the code.
+
+review.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+with open("pr.diff") as f:
+
+Code example omitted from narration. See the full PDF for the code.
+
+requests.post(
+
+Code example omitted from narration. See the full PDF for the code.
+
+secrets.GITHUB_TOKEN is provided automatically by GitHub Actions for every workflow run, scoped to that repository, with no manual setup — only GROQ_API_KEY needs to be added by hand under repository secrets.
+
+17.5 Real-World Production Tips & Gotchas • Never echo a secret in a run: step, even for debugging — GitHub masks known secret values in logs, but only values that match exactly; a transformed or partial copy can leak. • fetch-depth: 0 is required for a meaningful git diff against the base branch — the default shallow checkout only has the latest commit and cannot compute the diff at all. • Truncate large diffs before sending them to an LLM. A huge PR can exceed the context window, producing a review that silently only covers part of the change — flag oversized diffs for human review instead of truncating silently. • actions/cache speeds up pip install dramatically on repeat runs, but a stale cache key (unchanged even after requirements.txt updates) can serve outdated dependencies — always key the cache off a hash of the lock/requirements file. • Scope the GITHUB_TOKEN permissions explicitly (permissions: block) to the minimum needed — pull-requests: write and contents: read here, never the default broad permissions, the same least-privilege principle as any service account in Azure.
+
+17.6 Challenge Tasks • Level 1: Add a step that fails the workflow (exit 1) if the Groq review response contains the word "SECURITY ISSUE". • Level 2: Add a second matrix dimension (os: [ubuntu-latest, windows- latest]) to the CI workflow from section 17.3. • Level 3: Modify review.py to post the review as a GitHub PR review (with inline comments on specific lines) instead of a single top-level comment. • Level 4: Add a workflow_dispatch trigger so the PR reviewer can also be run manually against any existing open PR. • Level 5: Add branch protection rules requiring the CI job to pass before merge, and document the full required setup in a CONTRIBUTING.md.
+
+17.7 Cheat Sheet: Chapter 17 Summary Concept                      Command / YAML Create feature branch        git checkout -b feature/name Rebase onto latest main      git fetch origin && git rebase origin/main Safe force-push              git push --force-with-lease Workflow trigger             on: push / pull_request / workflow_dispatch Matrix build                 strategy: matrix: python-version: [...] Dependency caching           actions/cache@v4 keyed on a lock-file hash Use a secret                 ${{ secrets.NAME }} Auto-provided token          secrets.GITHUB_TOKEN
+
+Next: Chapter 18 — the final chapter — covers end-to-end hosting and deployment across Vercel, Netlify, GitHub Pages, and GitHub Actions, with a full comparison matrix to help you choose the right platform for each piece of the stack this book has built.

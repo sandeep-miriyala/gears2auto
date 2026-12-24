@@ -1,0 +1,83 @@
+Core to Python
+
+6.1 Why This Matters for .NET Developers Every enterprise .NET developer has lived on both sides of data access: dropping down to raw ADO.NET (SqlConnection, SqlCommand, SqlDataReader) when you need full control, and reaching for Entity Framework Core when you want a DbContext to do the SQL for you. Python offers the exact same two layers — sqlite3/psycopg for raw access, SQLAlchemy 2.0 for the ORM — and the trade-offs are identical: raw SQL gives you performance and precision, the ORM gives you productivity and safety.
+
+6.2 Part A: The ADO.NET Equivalent — Raw SQL Connections ADO.NET (C#)                                Python SqlConnection                               sqlite3.Connection / psycopg.Connection SqlCommand                                  cursor.execute(sql, params) SqlDataReader                               cursor.fetchall() / cursor.fetchone() SqlParameter (@name)                        Positional ? or named :name placeholders using (var conn = new SqlConnection(...))   with sqlite3.connect(...) as conn: SqlTransaction                              conn.commit() / conn.rollback()
+
+Parameterized queries: the #1 defense against SQL injection Just like ADO.NET’s SqlParameter, Python’s DB-API drivers never let you concatenate user input directly into SQL text — the placeholder is filled in
+
+Code example omitted from narration. See the full PDF for the code.
+
+strings in ADO.NET
+
+Code example omitted from narration. See the full PDF for the code.
+
+cursor.execute(
+
+Code example omitted from narration. See the full PDF for the code.
+
+for row in rows: print(row) conn.close()
+
+Code example omitted from narration. See the full PDF for the code.
+
+while (reader.Read())
+
+Code example omitted from narration. See the full PDF for the code.
+
+Connection pooling and transactions ADO.NET pools SqlConnection objects transparently behind the scenes. Postgres’s psycopg does not pool by default — in production you add a pool explicitly, most commonly psycopg_pool’s ConnectionPool, mirroring ADO.NET’s connection pool size settings in the connection string.
+
+Code example omitted from narration. See the full PDF for the code.
+
+back on exception
+
+Code example omitted from narration. See the full PDF for the code.
+
+6.3 Part B: The Entity Framework Core Equivalent — SQLAlchemy 2.0 Entity Framework Core (C#)                  SQLAlchemy 2.0 (Python) DbContext                                   Session (via sessionmaker) DbSet<T>                                    session.query / select(Model) Fluent API / data annotations               Declarative Base class with Mapped[] columns context.SaveChanges()                       session.commit() dotnet ef migrations add                    alembic revision --autogenerate dotnet ef database update                   alembic upgrade head
+
+Declarative models from sqlalchemy import String, Float, ForeignKey from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+Code example omitted from narration. See the full PDF for the code.
+
+CRUD with a Session, and with select()
+
+Code example omitted from narration. See the full PDF for the code.
+
+with Session() as session:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Schema migrations: Alembic vs. dotnet ef migrations pip install alembic alembic init migrations # edit migrations/env.py to point target_metadata at Base.metadata
+
+alembic revision --autogenerate -m "create employees and departments" alembic upgrade head
+
+# rolling back one revision, same idea as dotnet ef database update <PreviousMigration> alembic downgrade -1
+
+6.4 CRUD Comparison: All Four Approaches Side by Side Operation   ADO.NET            EF Core              Raw Python            SQLAlchemy 2.0 (sqlite3) Create      INSERT via         context.Add(entity   cursor.execute("INS   session.add(obj)
+
+Code example omitted from narration. See the full PDF for the code.
+
+Delete      DELETE via         context.Remove(      cursor.execute("DE    session.delete(obj) SqlCommand         entity)              LETE ...")
+
+6.5 Hands-On Mini-Project: Department Payroll API Data Layer
+
+Folder structure chapter06_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands mkdir chapter06_project && cd chapter06_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install sqlalchemy alembic alembic init migrations alembic revision --autogenerate -m "initial schema" alembic upgrade head
+
+db.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+6.6 Real-World Production Tips & Gotchas • Always parameterize. An f-string built SQL query is the single most common way a Python service gets breached in production — the exact same risk ADO.NET’s SqlParameter protects against, and the exact same discipline applies in Python. • session.scalars(select(...)).all() loads every matching row into memory. For large tables, page results with .limit()/.offset(), the same instinct that stops you from calling .ToList() on an unfiltered DbSet<T> in EF Core. • SQLAlchemy’s lazy-loaded relationships (dept.employees above) issue a separate query per access unless you eager-load with selectinload() — this
+
+is EF Core’s N+1 query problem, and the fix is the same instinct: eager- load what you know you will need. • Never run alembic revision --autogenerate against a production database directly. Generate it against a disposable copy, review the generated migration file by hand, then apply it — autogenerate can miss renames and misinterpret them as a drop-and-add. • A connection pool sized too small under load produces timeouts that look exactly like a slow query but are not — check pool_size and max_overflow on create_engine() before you start profiling SQL.
+
+6.7 Challenge Tasks • Level 1: Write a raw sqlite3 query that returns the 5 highest-paid employees, parameterized for a configurable limit. • Level 2: Add a hire_date column to Employee via a new Alembic migration, without dropping existing data. • Level 3: Write a SQLAlchemy query using select() and a WHERE clause that finds every department with an average salary above a threshold. • Level 4: Wrap a multi-table update (give every Engineering employee a 10% raise) in a single SQLAlchemy transaction that rolls back entirely if any one employee’s new salary would exceed a department cap. • Level 5: Reproduce the total_payroll_by_department() mini-project using EF Core and LINQ, then compare both implementations’ migration files and query syntax line by line.
+
+6.8 Cheat Sheet: Chapter 6 Summary Concept                 C#/.NET                        Python Raw connection          SqlConnection                  sqlite3.connect() / psycopg.connect() Parameterized query     SqlParameter / @name           ? or %s placeholders Connection pool         built into ADO.NET             psycopg_pool.ConnectionPool ORM context             DbContext                      Session ORM model               class with [Key], Fluent API   Mapped[] declarative class ORM query               context.Set<T>().Where(...)    select(Model).where(...) Save changes            SaveChanges()                  session.commit() Migration tool          dotnet ef migrations           alembic revision --autogenerate
+
+Apply migration       dotnet ef database update   alembic upgrade head
+
+Next: Chapter 7 moves up a layer — FastAPI’s routing, dependency injection, and middleware, mapped directly onto ASP.NET Core’s [ApiController], AddScoped/AddSingleton/AddTransient, and the middleware pipeline.

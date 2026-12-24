@@ -1,0 +1,53 @@
+(TTS)
+
+13.1 Why This Matters for .NET Developers A voice interface is the same request/response pipeline you have built all book — audio in, text out, text in, audio out — with two new translation steps bolted onto either end of the RAG/agent pipeline from Chapters 11 and 12. Nothing about the core architecture changes; you are simply adding a codec layer, the same way SignalR adds a transport layer on top of an existing API surface.
+
+13.2 The Complete Voice Loop Audio capture -> Speech-to-Text -> RAG/LLM response -> Text-to-Speech -> Audio playback. Each arrow is a clean seam where you can swap providers without touching the rest of the pipeline.
+
+13.3 Speech-to-Text: Groq Whisper API Groq hosts OpenAI’s Whisper model with the same LPU speed advantage seen in Chapter 11 — a short voice clip transcribes in a fraction of a second.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Browser-side alternative: the Web Speech API For a zero-backend-cost option, the browser’s own SpeechRecognition API transcribes locally (on supporting browsers) with no audio ever leaving the device — a reasonable default for a prototype, with Groq Whisper as the production fallback for browsers that lack support.
+
+Code example omitted from narration. See the full PDF for the code.
+
+13.4 Text-to-Speech: edge-tts, OpenAI TTS, and the Browser Option                      Cost                          Best for edge-tts (Python)           Free, uses Microsoft Edge’s   Prototyping, internal tools voices OpenAI TTS API              Paid per character            Production, highest voice quality Browser SpeechSynthesis     Free, runs on-device          Zero backend cost, variable voice quality
+
+pip install edge-tts
+
+Code example omitted from narration. See the full PDF for the code.
+
+asyncio.run(speak("Your leave balance is 14 days."))
+
+Code example omitted from narration. See the full PDF for the code.
+
+response.stream_to_file("response.mp3")
+
+Code example omitted from narration. See the full PDF for the code.
+
+@app.post("/voice/ask")
+
+Code example omitted from narration. See the full PDF for the code.
+
+"Processing..." and "Idle" automatically, without the user needing to navigate back to that element — the native controls attribute on <audio> is the simplest way to get keyboard-operable playback for free, a theme Chapter 15 expands into full WCAG coverage.
+
+13.6 Hands-On Mini-Project: Voice-Driven Policy Assistant
+
+Folder structure chapter13_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands mkdir chapter13_project && cd chapter13_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install fastapi "uvicorn[standard]" groq edge-tts python-multipart uvicorn main:app --reload
+
+Record a short clip asking "how many remote days can I work," POST it to /voice/ask, and the response comes back as an MP3 answering from the Chapter 11 RAG pipeline — the entire voice loop, end to end, in under 100 lines across both stacks.
+
+13.7 Real-World Production Tips & Gotchas • Always provide a text fallback alongside voice. Not every user can or wants to use voice — WCAG explicitly requires a non-audio alternative for any audio-only interface (more in Chapter 15). • Whisper transcription accuracy drops sharply with background noise and strong accents — show the transcribed text back to the user before acting on it, so a misheard word can be corrected before it reaches the RAG pipeline. • TTS output should be cached (Chapter 8’s Redis pattern) for any frequently repeated response — "your leave balance is X days" synthesized fresh every time wastes both latency and, for paid TTS APIs, money. • Clean up temporary audio files. Every /tmp/{filename} write in this chapter’s example needs a cleanup step in production, or disk usage grows unbounded — the same housekeeping any file upload endpoint requires. • Browser SpeechRecognition support varies significantly — feature-detect it ('webkitSpeechRecognition' in window) and fall back to a server-side Whisper call rather than assuming it is always available.
+
+13.8 Challenge Tasks • Level 1: Add a /voice/transcribe endpoint that returns just the transcribed text, with no TTS step, for debugging. • Level 2: Cache TTS output in Redis keyed by a hash of the answer text, avoiding re-synthesizing identical responses. • Level 3: Add a visible transcript display in the Next.js UI, shown before the audio plays, so the user can confirm what was heard.
+
+• Level 4: Add retry logic around the Whisper call with exponential backoff, matching the pattern from Chapter 11’s Groq rate-limit handling. • Level 5: Build a fully voice-driven agent loop (Chapter 12) where tool results are also spoken back, and measure end-to-end latency from "stop recording" to "audio starts playing."
+
+13.9 Cheat Sheet: Chapter 13 Summary Stage                                 Tool / API Audio capture                         MediaRecorder (browser) or a file upload Speech-to-Text (server)               groq_client.audio.transcriptions.create(model="whisper-large- v3-turbo") Speech-to-Text (browser)              window.webkitSpeechRecognition RAG/LLM response                      Chapter 11’s rag_answer() Text-to-Speech (free)                 edge_tts.Communicate(text, voice=...) Text-to-Speech (paid, high quality)   client.audio.speech.create(model="tts-1") Text-to-Speech (browser)              new SpeechSynthesisUtterance(text) Accessible playback                   <audio controls aria-label="...">
+
+Next: Chapter 14 shifts from a production voice pipeline to rapid prototyping — Streamlit, for turning any RAG or agent idea into an interactive demo in under an hour.

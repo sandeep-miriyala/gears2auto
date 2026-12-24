@@ -1,0 +1,81 @@
+5.1 Why This Matters for .NET Developers Every C# developer already thinks in try/catch/finally. Python’s version adds one block C# does not have — else — and is stricter about one thing
+
+Code example omitted from narration. See the full PDF for the code.
+
+is considered a serious anti-pattern, not a convenience. By the end of this chapter you will map C#’s whole exception-handling vocabulary onto Python’s, know when the API boundary should translate an exception into an HTTP response instead of a stack trace, and understand why with replaces using for anything that needs guaranteed cleanup.
+
+5.2 The Exception Hierarchy C#’s exception tree is rooted at System.Exception. Python’s is rooted at BaseException, but almost everything you will ever catch descends from the narrower Exception class one level below it — BaseException’s other direct children (SystemExit, KeyboardInterrupt) are deliberately not meant to be caught by ordinary application code. C#                        Python                         Notes System.Exception          BaseException                  Python app code should catch Exception, not BaseException ArgumentException         ValueError                     Thrown for a syntactically valid but semantically wrong argument ArgumentNullException     TypeError (or a custom check   Python has no null-specific raising ValueError)            exception type KeyNotFoundException      KeyError                       Raised by dict[missing_key] IndexOutOfRangeExce       IndexError                     Raised by list[out_of_range] ption InvalidOperationExcepti   RuntimeError                   A catch-all for "this should not on                                                       happen" states FileNotFoundException     FileNotFoundError              A subclass of OSError in Python
+
+5.3 try / except / else / finally Python’s else block runs only when the try block completed with no exception at all — C# has no direct equivalent, because in C# that code would simply go at the end of the try block itself. Python separates it so you can tell, at a glance, which lines are the risky operation and which lines are only meant to run on success.
+
+Code example omitted from narration. See the full PDF for the code.
+
+raised finally: print("Config load attempt finished") # always runs, success or failure return data // C# equivalent — no else block, success-only code just lives at the end of try
+
+Code example omitted from narration. See the full PDF for the code.
+
+5.4 Raising and Chaining Custom Exceptions C#’s new SomeException("message", innerException) constructor pattern has a direct Python equivalent: raise ... from .... It keeps the original traceback attached as __cause__, so nothing about the root cause is lost when you re-raise a more meaningful, domain-specific exception.
+
+Code example omitted from narration. See the full PDF for the code.
+
+available"
+
+Code example omitted from narration. See the full PDF for the code.
+
+Exception — there is no equivalent of C#’s requirement to implement three constructor overloads for serialization. You add whatever fields the catcher will need (account_id, requested, available above) directly as attributes.
+
+5.5 Context Managers: with vs. using C#’s using statement calls Dispose() when the block exits, success or failure. Python’s with statement does the same job by calling a context manager’s __exit__ method, and the built-in open() is the context manager every Python developer meets first. # Built-in file context manager — closes the file even if an exception is raised inside the block with open("report.csv", "w") as f:
+
+Code example omitted from narration. See the full PDF for the code.
+
+@contextmanager
+
+Code example omitted from narration. See the full PDF for the code.
+
+with timed_block("database query"):
+
+Code example omitted from narration. See the full PDF for the code.
+
+5.6 FastAPI Exception Handlers vs. ASP.NET Core Middleware ASP.NET Core centralizes error-to-response translation in exception- handling middleware. FastAPI’s equivalent is the @app.exception_handler decorator, plus the built-in HTTPException for the common case of "stop
+
+Code example omitted from narration. See the full PDF for the code.
+
+this JSON shape @app.exception_handler(InsufficientBalanceError)
+
+Code example omitted from narration. See the full PDF for the code.
+
+positive") # ... business logic may raise InsufficientBalanceError, caught globally above
+
+ASP.NET Core                              FastAPI app.UseExceptionHandler(...) middleware   @app.exception_handler(ExceptionType) throw new BadRequestException(...)        raise HTTPException(status_code=400, detail=...) ProblemDetails response shape             Any JSONResponse shape you define app.UseStatusCodePages()                  FastAPI default 422 response for Pydantic validation errors
+
+5.7 Hands-On Mini-Project: Resilient File Importer A small CLI that imports employee records from a CSV file, demonstrating the full try/except/else/finally flow, a custom exception, and a context manager for a processing log.
+
+Folder structure chapter05_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands mkdir chapter05_project && cd chapter05_project mkdir data python -m venv .venv .venv\Scripts\Activate.ps1      # macOS/Linux: source .venv/bin/activate
+
+import_employees.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+@contextmanager
+
+Code example omitted from narration. See the full PDF for the code.
+
+Run python import_employees.py. A malformed row (a missing salary, or a negative one) is logged and skipped instead of crashing the whole import — exactly the resilience a production ETL job needs, with the finally block in import_log() guaranteeing the log is closed and stamped even if something unexpected blows up mid-file.
+
+5.8 Real-World Production Tips & Gotchas • Never write a bare except: in application code. It catches KeyboardInterrupt and SystemExit too, which means Ctrl+C stops responding to the user. Catch Exception at the broadest, and only when you genuinely intend to handle anything. • Always use raise ... from e when wrapping a lower-level exception in a more meaningful one. Without from, Python still shows both tracebacks, but labels the original "During handling of the above exception" instead of making the causal link explicit.
+
+• A context manager’s __exit__ (or the finally block inside a @contextmanager generator) runs even if the code inside with raises — use it for locks, database connections, and file handles, never rely on garbage collection to close them for you. • In FastAPI, an unhandled exception in a route becomes a generic 500 response with no detail leaked to the client by default — that is correct behavior for production, but it means you must register exception handlers deliberately for every domain exception you want to surface meaningfully.
+
+Code example omitted from narration. See the full PDF for the code.
+
+5.9 Challenge Tasks • Level 1: Write a function that catches ZeroDivisionError and returns None instead of crashing. • Level 2: Add a custom DuplicateEmployeeError to the mini-project that triggers when the same name appears twice in the CSV. • Level 3: Write a context manager (with @contextmanager) that opens a database connection and always calls .rollback() on any exception, .commit() otherwise. • Level 4: Register two different FastAPI exception handlers — one for your custom exception, one for a generic Exception — and verify each returns a different JSON shape. • Level 5: Port the mini-project’s run_import() to C#, using try/catch/finally and IDisposable for the log writer, then list every place Python’s with or except saved you a line C# required.
+
+5.10 Cheat Sheet: Chapter 5 Summary Concept                      C#                            Python Base exception type          System.Exception              Exception Catch specific type          catch (ArgumentException e)   except ValueError as e: Success-only block           (end of try block)            else: Always-run block             finally                       finally Wrap with inner exception    new Foo("msg", inner)         raise Foo("msg") from inner Guaranteed cleanup           using (var x = ...)           with x as ...:
+
+Custom disposable      IDisposable.Dispose()             @contextmanager + yield API error response     Exception middleware              @app.exception_handler(...) Explicit HTTP error    throw new BadRequestException()   raise HTTPException(400, ...)
+
+Next: Chapter 6 moves from handling errors to handling data — mapping ADO.NET’s raw SqlConnection/SqlCommand and Entity Framework Core’s DbContext onto Python’s sqlite3/psycopg and SQLAlchemy 2.0, including schema migrations with Alembic.

@@ -1,0 +1,129 @@
+For a seasoned .NET developer, the workstation environment is usually abstracted away by Visual Studio’s heavy installer. In the Python and AI ecosystem, however, you construct your environment modularly.
+
+This chapter is a hands-on guide to:
+
+Code example omitted from narration. See the full PDF for the code.
+
+0.1 Software Requirements & Downloading the Stack
+
+We will leverage a lightweight, highly efficient toolchain. Before writing any code, download and install the following industry-standard tools:
+
+1. Runtime Layer: Python 3.11+
+
+Python acts as the execution engine for all subsequent AI, data processing, and FastAPI modules.
+
+● Where to Download: https://www.python.org/downloads/
+
+Critical Installation Step (Windows Users): During the installation wizard, you must check the box that states "Add python.exe to PATH". If this is skipped, your terminal, PowerShell, or command prompt will fail to recognize python commands globally.
+
+2. IDE Layer: Visual Studio Code (VS Code)
+
+While Visual Studio 2022 supports Python workloads, the global AI and FastAPI production ecosystem relies heavily on VS Code due to its speed and vast extension marketplace.
+
+Code example omitted from narration. See the full PDF for the code.
+
+3. Version Control Layer: Git CLI
+
+Git manages local code checkpoints and syncs your progressive work directly with remote repositories.
+
+● Where to Download: https://git-scm.com/
+
+0.2 Establishing Local Isolation: Virtual Environments
+
+In .NET, packages are installed locally via NuGet references mapped directly in your .csproj file. Python uses a global package installer called pip. To prevent different projects from overwriting each other's dependencies globally, we use a Virtual Environment (venv) to isolate dependencies completely inside our project directory.
+
+Open your system terminal (PowerShell/Terminal) and run the following commands sequentially:
+
+Step 1: Create a clean project workspace directory
+
+Command: mkdir python-ai-workspace
+
+Command: cd python-ai-workspace
+
+Step 2: Spin up an isolated python runtime instance named '.venv'
+
+Command: python -m venv .venv
+
+To run your project inside this isolated container, you must explicitly activate it based on your Operating System:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Pro-Tip for Readers: Once activated, you will see a (.venv) tag prepended to your terminal path line. This ensures any library you install stays trapped within this specific project directory.
+
+0.3 GitHub Repository Architecture & Integration
+
+A local repository must be mapped to a secure remote cloud hosting provider like GitHub to ensure continuous backup and standard deployment workflows.
+
+Step 1: Initialize Git Locally
+
+In the root of your python-ai-workspace directory, execute: Command: git init
+
+This command instantiates a hidden .git ledger tracking folder inside your directory.
+
+Step 2: Configure the Global Guard (.gitignore)
+
+We must prevent binary caches and our local .venv folder from bloating our remote repository. Create a file named exactly .gitignore in your root folder and paste the following tracking blocks as plain text:
+
+Local Environment Isolation Folder
+
+.venv/
+
+venv/
+
+Python Cache & Compilation Artifacts
+
+__pycache__/
+
+*.pyc
+
+*.pyo
+
+Local Environment Secret Configurations (API Keys)
+
+.env
+
+Step 3: Provision a Remote Repository on GitHub
+
+Code example omitted from narration. See the full PDF for the code.
+
+CRITICAL NOTE: Do not check "Add a README file", "Add .gitignore", or "Choose a license". We have already generated these files locally. Adding them on GitHub will create a structural history divergence error (Merge Conflicts) during your first push.
+
+5. Click Create repository.
+
+0.4 The Lifecycle of Code: Commit, Push, and Pull
+
+Now that your local workspace is securely paired with a blank GitHub placeholder, you must master the fundamental lifecycle pipeline to synchronize code states seamlessly.
+
+Pipeline Flow: [ Local Workspace ] -> (git add) -> [ Staging Area ] -> (git commit) -> [ Local Ledger ] -> (git push) -> [ GitHub Remote ]
+
+1. Checking Status
+
+At any point, inspect the structural state of your modified files using: Command: git status
+
+2. Staging and Committing Changes
+
+To save a snapshot of your code into your local version ledger, you must stage the files, then finalize them with a descriptive tracking message. Command: git add .
+
+Command: git commit -m "Feat: Complete Python workspace setup and environment isolation"
+
+3. Pushing to GitHub (The Initial Link)
+
+To sync your local commits up to the cloud repository for the very first time, execute the following commands (ensure you replace the URL with your exact GitHub repository URL):
+
+Command: git branch -M main
+
+Command: git remote add origin https://github.com/YOUR_GITHUB_USERNAME/python-ai-engineers- handbook.git
+
+Command: git push -u origin main
+
+4. Pulling Changes (Collaboration Workflow)
+
+If you update your code from another laptop, or if a co-author modifies a file on the GitHub UI, your local machine will fall out of sync. To download and automatically merge the latest remote changes into your active workspace, run: Command: git pull origin main
+
+0.5 Verification Checklist
+
+Before advancing to Chapters 1–4 (Python Fundamentals), verify your environmental readiness by checking these quick milestones:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Cheat sheet

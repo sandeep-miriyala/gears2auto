@@ -1,0 +1,116 @@
+[
+  {
+    "num": 0,
+    "title": "Environment Setup & Enterprise Source Control",
+    "file": "ch00.txt",
+    "chars": 5438
+  },
+  {
+    "num": 1,
+    "title": "Understanding OOP in Python for C# Developers",
+    "file": "ch01.txt",
+    "chars": 6193
+  },
+  {
+    "num": 2,
+    "title": "Environment, File I/O & JSON CRUD",
+    "file": "ch02.txt",
+    "chars": 1944
+  },
+  {
+    "num": 3,
+    "title": "From ASP.NET Core to FastAPI Basics",
+    "file": "ch03.txt",
+    "chars": 6907
+  },
+  {
+    "num": 4,
+    "title": "Python Fundamentals Deep Dive",
+    "file": "ch04.txt",
+    "chars": 9110
+  },
+  {
+    "num": 5,
+    "title": "Defensive Coding: try/except/else/finally",
+    "file": "ch05.txt",
+    "chars": 8814
+  },
+  {
+    "num": 6,
+    "title": "Enterprise Data Access: ADO.NET & EF Core to Python",
+    "file": "ch06.txt",
+    "chars": 7568
+  },
+  {
+    "num": 7,
+    "title": "FastAPI Architecture: Routing, DI & Middleware",
+    "file": "ch07.txt",
+    "chars": 6717
+  },
+  {
+    "num": 8,
+    "title": "Redis Cache Integration with FastAPI & Next.js",
+    "file": "ch08.txt",
+    "chars": 5855
+  },
+  {
+    "num": 9,
+    "title": "LLM Foundations: OpenAI, Embeddings & Vectors",
+    "file": "ch09.txt",
+    "chars": 6782
+  },
+  {
+    "num": 10,
+    "title": "Why Chatbots Fail & Reliable GenAI",
+    "file": "ch10.txt",
+    "chars": 7673
+  },
+  {
+    "num": 11,
+    "title": "End-to-End RAG Application with Groq API",
+    "file": "ch11.txt",
+    "chars": 6049
+  },
+  {
+    "num": 12,
+    "title": "Function Calling, AI Agents & MCP",
+    "file": "ch12.txt",
+    "chars": 6874
+  },
+  {
+    "num": 13,
+    "title": "Voice-First AI: STT & TTS",
+    "file": "ch13.txt",
+    "chars": 5694
+  },
+  {
+    "num": 14,
+    "title": "Rapid AI Prototyping: Streamlit",
+    "file": "ch14.txt",
+    "chars": 5792
+  },
+  {
+    "num": 15,
+    "title": "Tailwind CSS & WCAG Accessibility (A, AA, AAA)",
+    "file": "ch15.txt",
+    "chars": 8710
+  },
+  {
+    "num": 16,
+    "title": "Offline-First PWAs: manifest.json, sw.js & IndexedDB",
+    "file": "ch16.txt",
+    "chars": 6167
+  },
+  {
+    "num": 17,
+    "title": "Enterprise Git Workflows & GitHub Actions (with Groq)",
+    "file": "ch17.txt",
+    "chars": 7690
+  },
+  {
+    "num": 18,
+    "title": "Deep-Dive Hosting & Deployment",
+    "file": "ch18.txt",
+    "chars": 8387
+  }
+]

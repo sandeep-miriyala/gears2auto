@@ -1,0 +1,79 @@
+(MCP)
+
+12.1 Why This Matters for .NET Developers RAG lets a model answer questions from your data. Function calling lets a model take actions through your code. The mental model is close to a C# delegate dispatch table: you describe available functions by name, parameters, and types (a JSON Schema instead of a C# method signature), the model decides which one to call and with what arguments, and your code executes it — the model never runs code itself, it only ever asks you to.
+
+12.2 Function / Tool Calling You declare a tool schema much like a C# method signature declared in JSON. The model reads the user’s message, decides a tool is needed, and returns a structured call — your code is always the one that actually executes it.
+
+Code example omitted from narration. See the full PDF for the code.
+
+ID",
+
+Code example omitted from narration. See the full PDF for the code.
+
+production
+
+Code example omitted from narration. See the full PDF for the code.
+
+if message.tool_calls:
+
+Code example omitted from narration. See the full PDF for the code.
+
+the model print(result)
+
+The model never touches your database or filesystem directly — it only ever returns "please call get_employee_salary(employee_id=42)" as structured JSON, and your code decides whether that call is safe to actually run. This boundary is the single most important security property of function calling, and it maps exactly onto never trusting client input in an ASP.NET Core controller.
+
+12.3 Building a Multi-Step ReAct Agent ReAct (Reason + Act) is a loop: the model reasons about what to do next, takes one action (a tool call), observes the result, and repeats — until it has enough information to give a final answer. A max-iteration guard is mandatory, the same way a while loop in C# needs a termination condition you can prove will eventually be true.
+
+Code example omitted from narration. See the full PDF for the code.
+
+needed
+
+Code example omitted from narration. See the full PDF for the code.
+
+step
+
+return "Agent reached its iteration limit without a final answer."
+
+12.4 Model Context Protocol (MCP) MCP standardizes how an AI client (Host) talks to a server that exposes Tools and Resources, instead of every AI application inventing its own bespoke integration. Think of it as a plugin specification: Host (the AI app, like Claude or an IDE), Client (the connection manager inside the Host), Server (your code, exposing specific capabilities), Tools (callable functions, same shape as section 12.2’s function calling), and Resources (readable data the model can fetch, like a GET endpoint). MCP concept               Closest .NET analogy Host                      The application hosting a plugin system Client                    The plugin loader / connection manager inside the host Server                    A class library implementing a plugin interface Tool                      A public method exposed through the plugin interface Resource                  A read-only endpoint or file the plugin exposes
+
+Building a runnable Python MCP server pip install mcp
+
+Code example omitted from narration. See the full PDF for the code.
+
+@mcp.tool()
+
+Code example omitted from narration. See the full PDF for the code.
+
+in production @mcp.resource("policies://leave")
+
+Code example omitted from narration. See the full PDF for the code.
+
+over stdio
+
+Any MCP-compatible AI client can now discover get_employee_salary as a callable tool and policies://leave as a readable resource, without you writing any client-specific integration code — the same "write once, any compatible host can consume it" value proposition a well-designed REST API gives you for human-built clients.
+
+12.5 Hands-On Mini-Project: Company Data MCP Server
+
+Folder structure chapter12_project/ server.py agent.py
+
+Terminal commands mkdir chapter12_project && cd chapter12_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install mcp openai python server.py        # run the MCP server standalone to verify it starts cleanly
+
+agent.py — a local ReAct agent wired to two tools from server import get_employee_salary   # reusing the same function as a plain tool call too
+
+Code example omitted from narration. See the full PDF for the code.
+
+12.6 Real-World Production Tips & Gotchas • Always validate tool arguments before executing. json.loads(call.function.arguments) returns whatever the model generated — run it through a Pydantic model before touching a database or filesystem, the same discipline you apply to any untrusted client request body. • A max-iteration guard is mandatory on every agent loop. Without one, a confused model can loop indefinitely, burning tokens and money with no natural stopping point.
+
+• Tool descriptions are part of the prompt, not documentation for humans — a vague description leads the model to call the wrong tool, or the right tool with wrong arguments. Write them as carefully as you would write an XML doc comment that a junior developer must act on with no other context. • An MCP server’s tools are exposed to whatever Host connects to it — scope credentials and permissions on the server side exactly as you would for any API, never assume the Host will restrict what it asks for. • Log every tool call and its arguments. When an agent does something unexpected, this is your only audit trail — the same reasoning that makes request logging mandatory on a production ASP.NET Core API.
+
+12.7 Challenge Tasks • Level 1: Add a second tool, get_employee_department(employee_id), and verify the model can call both tools in one agent run. • Level 2: Add Pydantic validation to every tool’s arguments before execution, rejecting out-of-range employee IDs. • Level 3: Add a resource (policies://remote-work) to the MCP server and read it from a simple MCP client script. • Level 4: Add logging of every tool call (name, arguments, result, timestamp) to a file, and write a script that summarizes the day’s tool usage. • Level 5: Extend the agent with a human-in-the-loop check — any tool call matching a "write" or "update" name pattern must print the proposed call and wait for a typed "yes" before executing.
+
+12.8 Cheat Sheet: Chapter 12 Summary Concept                    Key API / shape Tool schema                {"type": "function", "function": {name, description, parameters}} Model requests a call      response.choices[0].message.tool_calls You execute it             AVAILABLE_FUNCTIONS[name](**args)
+
+Code example omitted from narration. See the full PDF for the code.
+
+MCP server                 FastMCP("name") + @mcp.tool() + @mcp.resource("uri")
+
+MCP roles                Host (AI app), Client (connector), Server (your code), Tools, Resources
+
+Next: Chapter 13 takes the agent out of text-only mode — a complete voice loop using speech-to-text and text-to-speech, streamed from FastAPI to a Next.js frontend with accessible media controls.

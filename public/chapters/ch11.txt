@@ -1,0 +1,73 @@
+11.1 Why This Matters for .NET Developers Chapter 9 gave you the building blocks — embeddings, vector search. Chapter 10 gave you the guardrails. This chapter assembles them into the architecture nearly every production GenAI feature is built on: Retrieval- Augmented Generation, or RAG. Think of it as the AI equivalent of a read replica pattern — instead of trusting the model’s internal memory (which can be wrong or stale), you always hand it the freshest, most relevant real data at request time, and ask it to answer from that.
+
+11.2 The Full RAG Pipeline Document Loading -> Recursive Chunking -> Embeddings -> Vector Store -> Retrieval -> Augmented Prompting. Five stages, each independently testable, exactly like a well-factored ETL pipeline in a .NET background service.
+
+Stage 1 & 2: Document loading and recursive chunking Recursive chunking tries to split on the largest natural boundary first (paragraph breaks), and only falls back to smaller boundaries (sentences, then words) when a chunk is still too long — this is the fix for Chapter 10’s "bad chunking" failure mode.
+
+Code example omitted from narration. See the full PDF for the code.
+
+list[str]:
+
+Code example omitted from narration. See the full PDF for the code.
+
+current = current[-overlap:] + sentence   # keep overlap for context continuity
+
+Code example omitted from narration. See the full PDF for the code.
+
+Stage 3 & 4: Embeddings and the vector store
+
+Code example omitted from narration. See the full PDF for the code.
+
+Stage 5 & 6: Retrieval and augmented prompting
+
+Code example omitted from narration. See the full PDF for the code.
+
+results["distances"][0]
+
+Code example omitted from narration. See the full PDF for the code.
+
+chunks)
+
+Code example omitted from narration. See the full PDF for the code.
+
+11.3 Groq API Integration: Ultra-Fast LPU Inference Groq runs open models (Llama and others) on purpose-built LPU hardware, and its headline feature is raw token-generation speed — often 5-10x faster time-to-first-token than a typical GPU-served API. The client library is OpenAI-compatible, so switching providers is mostly a base_url and API key change, the same way you might swap one HttpClient-based SDK for another behind a shared interface in C#.
+
+pip install groq
+
+Code example omitted from narration. See the full PDF for the code.
+
+Streaming tokens and rate-limit handling
+
+Code example omitted from narration. See the full PDF for the code.
+
+Polly retry policies in .NET yield "Service is busy, please try again shortly."
+
+11.4 Exposing RAG via FastAPI Streaming Endpoints
+
+Code example omitted from narration. See the full PDF for the code.
+
+@app.get("/rag/ask")
+
+Code example omitted from narration. See the full PDF for the code.
+
+11.5 Hands-On Mini-Project: Company Policy RAG Assistant
+
+Folder structure chapter11_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands mkdir -p chapter11_project/docs && cd chapter11_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install fastapi "uvicorn[standard]" openai groq chromadb python ingest.py uvicorn main:app --reload
+
+With docs/leave_policy.txt and docs/remote_work_policy.txt in place, python ingest.py chunks and embeds both files, and GET /rag/ask? query=how many remote days can I work streams back an answer grounded entirely in your own documents, with the retrieved source file names available for citation in the UI — closing the loop from Chapter 10’s "grounding + citations" requirement.
+
+11.6 Real-World Production Tips & Gotchas • Chunk overlap matters. Zero overlap between chunks means a fact spanning a chunk boundary can be split so neither chunk alone answers the question — 50-100 characters of overlap is a common starting point. • Always instruct the model explicitly to say "I don’t know" when the context does not contain the answer — without that instruction, the model will often answer from its own training data instead, silently breaking your grounding guarantee. • Re-run ingest.py on a schedule or after every document change, never only once at launch — this is the "stale knowledge" failure mode from Chapter 10, and it is entirely self-inflicted if left unaddressed. • Groq’s speed advantage can expose race conditions that a slower provider masked — if your UI assumes a minimum response time, test against Groq’s actual latency, not an assumption carried over from a different provider. • Keep .env out of git (Chapter 0’s .gitignore already covers this) — a leaked GROQ_API_KEY or OPENAI_API_KEY is billable by whoever finds it, exactly like a leaked cloud credential.
+
+11.7 Challenge Tasks • Level 1: Add a third policy document and re-run ingest.py, then verify retrieval finds it for a relevant query. • Level 2: Add source citations to the API response — return which document(s) supported the answer alongside the text. • Level 3: Add the confidence-threshold guardrail from Chapter 10 to rag_answer(), returning a fallback message when the best retrieval distance is too high. • Level 4: Add conversation memory — pass the last 2 turns of chat history into the augmented prompt, and test that a follow-up question like "what about for new hires?" still resolves correctly. • Level 5: Swap the OpenAI chat model for Groq’s in the non-streaming rag_answer() function, benchmark both for average latency on 10 identical queries, and report the difference.
+
+11.8 Cheat Sheet: Chapter 11 Summary Pipeline stage         Key function / tool Load documents         Path.glob + read_text Recursive chunking     paragraph -> sentence fallback splitting with overlap Embed + store          client.embeddings.create() + chromadb collection.add()
+
+Code example omitted from narration. See the full PDF for the code.
+
+Stream to client       FastAPI StreamingResponse + fetch().body.getReader() in Next.js
+
+Next: Chapter 12 goes beyond answering questions — function/tool calling, a multi-step AI agent loop, and the Model Context Protocol (MCP) that lets AI clients safely query your own APIs and databases.

@@ -1,0 +1,313 @@
+APIs
+
+After spending the first two days learning Python fundamentals, virtual environments, file handling, and JSON processing, today was the day I had been waiting for: building APIs.
+
+My biggest takeaway?
+
+FastAPI feels less like learning web development from scratch and more like translating ASP.NET Core concepts into Python syntax.
+
+What is an API?
+
+API stands for Application Programming Interface.
+
+An API acts as a bridge between applications.
+
+A client sends a request, the API processes it, and a response is returned.
+
+A simple example:
+
+Browser/Postman
+
+Code example omitted from narration. See the full PDF for the code.
+
+Example response:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Why FastAPI?
+
+FastAPI is one of the most popular Python frameworks for building modern APIs.
+
+What immediately stood out to me:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Installation is straightforward:
+
+pip install fastapi uvicorn python-multipart
+
+Unlike some frameworks, FastAPI gives you a lot out of the box with very little configuration. Creating My First FastAPI Application
+
+I created a file called:
+
+main.py
+
+and added the following code:
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+
+Code example omitted from narration. See the full PDF for the code.
+
+To run the application:
+
+uvicorn main:app --reload
+
+Breaking that command down:
+
+main → Python file name
+
+app → FastAPI application object
+
+reload → Auto restart when code changes
+
+Coming from .NET, this felt very similar to:
+
+dotnet watch run
+
+Automatic Swagger Documentation
+
+One feature that impressed me immediately was Swagger.
+
+With FastAPI, Swagger works automatically.
+
+Simply open:
+
+http://127.0.0.1:8000/docs
+
+and an interactive API testing interface appears.
+
+No configuration. No package installation. No additional setup.
+
+For developers used to ASP.NET Core Swagger configuration, this feels surprisingly lightweight.
+
+Understanding HTTP Verbs
+
+Every API endpoint responds to an HTTP verb.
+
+These verbs define the action being performed. GET
+
+Used to retrieve data.
+
+@app.get("/employees")
+
+def get_employees():
+
+return {"message": "Get Employees"}
+
+Request:
+
+GET /employees
+
+POST
+
+Used to create data.
+
+@app.post("/employees")
+
+def create_employee():
+
+return {"message": "Employee Created"}
+
+Request:
+
+POST /employees
+
+PUT
+
+Used to update an entire resource.
+
+@app.put("/employees")
+
+def update_employee():
+
+return {"message": "Employee Updated"}
+
+DELETE
+
+Used to remove a resource.
+
+@app.delete("/employees")
+
+def delete_employee():
+
+return {"message": "Employee Deleted"}
+
+PATCH
+
+Used to partially update a resource.
+
+@app.patch("/employees")
+
+def patch_employee():
+
+return {"message": "Employee Patched"}
+
+Example:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Only the salary is updated instead of replacing the entire object.
+
+FastAPI vs ASP.NET Core
+
+One thing I started doing today was mapping familiar .NET concepts to FastAPI.
+
+ASP.NET CoreFastAPIControllerPython Function[HttpGet]@app.get() [HttpPost]@app.post()DTOBaseModelSwagger/docsdotnet watch runuvicorn — reload[Authorize]Header() / Depends()
+
+Seeing these similarities significantly reduced the learning curve.
+
+Understanding Pydantic Models
+
+In ASP.NET Core, we often create DTOs to represent request and response data.
+
+Example:
+
+Code example omitted from narration. See the full PDF for the code.
+
+FastAPI uses Pydantic Models.
+
+Example:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Why Do We Need BaseModel?
+
+This was one of the first questions I had.
+
+Why inherit from BaseModel?
+
+The answer is simple.
+
+BaseModel gives us:
+
+Automatic Validation
+
+If a client sends invalid data:
+
+Code example omitted from narration. See the full PDF for the code.
+
+FastAPI automatically rejects the request.
+
+No manual validation required.
+
+JSON Serialization
+
+Python objects automatically become JSON responses.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Swagger Schema Generation
+
+FastAPI automatically generates request schemas in Swagger. Type Safety
+
+VS Code provides IntelliSense and strong typing support. Building Nested Models
+
+To understand more realistic API structures, I created two models. Employee
+
+Code example omitted from narration. See the full PDF for the code.
+
+Department
+
+Code example omitted from narration. See the full PDF for the code.
+
+employees: list[Employee]
+
+A Department can contain multiple Employees.
+
+Example JSON:
+
+Code example omitted from narration. See the full PDF for the code.
+
+This felt very similar to nested DTOs and navigation properties in ASP.NET Core.
+
+Understanding API Authentication
+
+Before learning JWT authentication, I wanted to understand how FastAPI handles request headers.
+
+I implemented a simple API Key validation mechanism.
+
+API_KEY = "sandeep123"
+
+Endpoint:
+
+@app.post("/employee")
+
+Code example omitted from narration. See the full PDF for the code.
+
+):
+
+Validation:
+
+Code example omitted from narration. See the full PDF for the code.
+
+If the key is invalid:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Status Code:
+
+401 Unauthorized
+
+While simple, this helped me understand how FastAPI reads request headers before moving on to JWT Bearer authentication.
+
+Understanding Postman
+
+Postman is one of the most commonly used API testing tools.
+
+Today I used it to:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Example request:
+
+POST
+
+http://127.0.0.1:8000/department
+
+Headers:
+
+x-api-key: sandeep123
+
+Body:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Postman and Swagger together provide a great environment for learning and testing APIs. Things That Surprised Me Today
+
+1. Swagger Works Automatically
+
+No configuration needed. 2. Functions Replace Controllers
+
+FastAPI removes a lot of boilerplate.
+
+3. Validation Is Built In
+
+Pydantic handles validation automatically. 4. The Learning Curve Feels Familiar
+
+Most concepts directly map from ASP.NET Core.
+
+What I Learned Today
+
+Today I successfully connected several important concepts:
+
+Code example omitted from narration. See the full PDF for the code.
+
+The biggest realization was this:
+
+Learning FastAPI is not about learning web development again.
+
+It is about translating years of ASP.NET Core experience into Python.
+
+The concepts remain the same:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Only the syntax changes.
+
+One step closer to building production-ready AI applications with Python.
+
+CHAPTER 3 SUMMARY • FastAPI decorators (@app.get, @app.post) replace ASP.NET Core [HttpGet]/[HttpPost] controller actions. • Pydantic BaseModel classes replace DTOs, with automatic validation and JSON serialization. • Swagger UI at /docs is generated for free, mirroring ASP.NET Core’s built-in OpenAPI support.

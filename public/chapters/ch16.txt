@@ -1,0 +1,75 @@
+& IndexedDB
+
+16.1 Why This Matters for .NET Developers A Progressive Web App installs like a native app and keeps working without a network connection — the web platform’s answer to the offline- capable desktop apps WPF and WinForms developers have always been able to build. Three pieces make it work: a manifest describing the app to the OS, a service worker acting as a programmable network proxy, and IndexedDB as a client-side database for offline data, roughly analogous to a local SQLite cache in an offline-capable .NET MAUI app.
+
+16.2 manifest.json: Describing the App to the OS
+
+Code example omitted from narration. See the full PDF for the code.
+
+Field                   What it controls name / short_name       Full name in the install prompt; short name under the home screen icon start_url               The page opened when launched from the home screen display: "standalone"   Hides the browser chrome — looks like a native app, not a browser tab theme_color             The OS status bar / title bar color when the app is open icons (maskable)        A variant Android can safely crop into circles/squares without clipping content
+
+Link it from the document head, and the browser handles the rest — the "Add to Home Screen" or "Install" prompt appears automatically once the manifest and a registered service worker are both present.
+
+Code example omitted from narration. See the full PDF for the code.
+
+16.3 sw.js: The Service Worker Lifecycle A service worker is a background script the browser runs independently of any open page, intercepting every network request your app makes — conceptually similar to an ASP.NET Core middleware pipeline, except it runs on the client, in the browser, not on your server.
+
+install: pre-caching the app shell
+
+Code example omitted from narration. See the full PDF for the code.
+
+for old tabs to close });
+
+activate: cleaning up old cache versions
+
+Code example omitted from narration. See the full PDF for the code.
+
+caches.delete(key))
+
+Code example omitted from narration. See the full PDF for the code.
+
+fetch: Cache-First vs. Network-First strategies
+
+Code example omitted from narration. See the full PDF for the code.
+
+offline
+
+Code example omitted from narration. See the full PDF for the code.
+
+needed
+
+Code example omitted from narration. See the full PDF for the code.
+
+Cache-First           Static assets (CSS, JS, icons)        Fast, but can serve stale assets after a deploy Network-First         API calls, frequently changing data   Always fresh when online, falls back when offline
+
+16.4 IndexedDB: Client-Side Structured Storage IndexedDB is a full key-value/document database built into the browser — overkill for a single setting (use localStorage for that), but the right tool for offline chat history, cached RAG snippets, and a queue of actions to sync once connectivity returns. A clean wrapper keeps the raw, callback-based
+
+Code example omitted from narration. See the full PDF for the code.
+
+With this wrapper, the rest of the app never touches indexedDB.open() directly — it calls saveChatEntry() and getUnsyncedEntries() like any other async data function, the same encapsulation principle that keeps raw ADO.NET calls out of a .NET application’s business logic.
+
+16.5 Hands-On Mini-Project: Offline-Capable Policy Assistant
+
+Folder structure chapter16_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Registering the service worker
+
+Code example omitted from narration. See the full PDF for the code.
+
+When offline, a query is saved locally via saveChatEntry() with synced: false, and a background sync (triggered when the browser regains connectivity) pushes those unsynced entries back to the server — the user never loses their question, even if they asked it in a subway tunnel.
+
+16.6 Real-World Production Tips & Gotchas • Bump CACHE_NAME on every deploy that changes cached assets. Without a version bump, activate’s cleanup never runs, and users can be stuck on stale cached JavaScript indefinitely. • Never Cache-First an API endpoint that returns personalized or frequently changing data — that is Network-First’s job. Mixing up the two strategies is the most common PWA bug. • Test the offline experience by actually going offline (DevTools’ Network tab has an "Offline" toggle) — a service worker bug often only shows up when the network truly fails, not when it is merely slow. • IndexedDB has no size guarantee across browsers — do not store unbounded history forever; prune old synced entries periodically, the same housekeeping a local cache table needs in any offline-capable application. • A maskable icon without enough safe-zone padding gets clipped oddly on Android — keep the actual logo within the inner 80% of the maskable icon’s canvas.
+
+16.7 Challenge Tasks • Level 1: Add a visible "You are offline" banner that appears using the browser’s online/offline events. • Level 2: Extend offlineDb.ts with a deleteSyncedEntries() function and call it after a successful background sync. • Level 3: Change the static-asset caching strategy to Stale-While- Revalidate (serve from cache immediately, update the cache in the background) and explain the trade-off versus Cache-First. • Level 4: Add a Background Sync API registration that automatically retries saveChatEntry() syncs once connectivity returns, without the user needing to reopen the app.
+
+• Level 5: Run a Lighthouse PWA audit on the finished app, fix every flagged issue, and record the before/after score.
+
+16.8 Cheat Sheet: Chapter 16 Summary Piece                      Key fact manifest.json              Describes the app for install: name, icons, display: "standalone" Service worker install     Pre-cache the app shell with caches.open().addAll()
+
+Code example omitted from narration. See the full PDF for the code.
+
+IndexedDB                  Structured client-side storage for offline history and sync queues Maskable icon              Keep the logo within the inner 80% safe zone
+
+Next: Part V begins — Chapter 17 formalizes Git and GitHub Actions workflows at an enterprise level, including a hands-on Groq-powered automated PR reviewer running entirely in CI.

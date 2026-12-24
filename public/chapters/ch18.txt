@@ -1,0 +1,77 @@
+Pages & Actions)
+
+18.1 Why This Matters for .NET Developers Every chapter in this book has built something runnable locally. This final chapter answers the last question: where does it actually live in production? The .NET world is used to a short list of hosts — IIS, Azure App Service, a Docker container somewhere. The modern JavaScript/Python ecosystem has its own short list, each with a different sweet spot, and picking correctly up front saves a painful migration later.
+
+18.2 Comparison Matrix Platform         Best for                                    Not ideal for Vercel           Next.js frontends, especially with Server   A heavyweight, long-running Components & Edge functions                 FastAPI backend Netlify          Static/SSR sites, JAMstack apps, simple     Complex, stateful backend services serverless functions GitHub Pages     Static PWAs, documentation sites, pure      Anything needing a server-side API client-side demos GitHub Actions   Orchestrating builds/tests/deploys to any   Serving traffic directly — it deploys, (self-hosted     of the above, or a VM/container host        it does not host target)
+
+18.3 Vercel Hosting: Next.js Frontends Vercel is built by the Next.js team, so every App Router feature used throughout this book — Server Components, streaming, Edge functions — deploys with zero configuration. npm install -g vercel cd frontend vercel                  # first deploy, creates a Preview Deployment and asks setup questions vercel --prod            # promotes to the Production deployment and domain
+
+Environment variables # Set in the Vercel dashboard, or via CLI: vercel env add NEXT_PUBLIC_API_URL production # NEXT_PUBLIC_ prefix exposes it to client-side code; without the prefix, it stays server-only
+
+Every git push to a non-production branch automatically gets its own Preview Deployment URL — a shareable, fully functional staging environment per pull request, with zero pipeline configuration required, unlike setting up a dedicated staging slot in Azure App Service by hand.
+
+18.4 Netlify Hosting: Static/SSR Web Apps # netlify.toml [build] command = "npm run build" publish = ".next"
+
+[[redirects]]
+
+Code example omitted from narration. See the full PDF for the code.
+
+[[redirects]]
+
+Code example omitted from narration. See the full PDF for the code.
+
+18.5 GitHub Pages Hosting: Static Sites, Docs, and PWAs GitHub Pages serves static files directly from a repository branch or a build folder, for free, on a *.github.io subdomain or a custom domain with automatic HTTPS — the natural home for a documentation site or Chapter
+
+Code example omitted from narration. See the full PDF for the code.
+
+GitHub Pages serves files only — there is no server-side code execution, so any FastAPI backend this book built must be hosted elsewhere (a VM, a container host, or a serverless platform) and called from the statically hosted frontend over HTTPS.
+
+18.6 GitHub Actions Hosting & Deployment Pipelines GitHub Actions does not serve traffic itself — it automates the build-and- deploy step that pushes your app to one of the platforms above, triggered automatically on every merge to main.
+
+Deploying to GitHub Pages via Actions name: Deploy to GitHub Pages
+
+on: push: branches: [main]
+
+permissions:
+
+Code example omitted from narration. See the full PDF for the code.
+
+jobs:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Deploying to Vercel/Netlify via their CLIs in Actions jobs:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Automated quality gates: Pytest + WCAG/Lighthouse checks before every deploy jobs:
+
+Code example omitted from narration. See the full PDF for the code.
+
+pass
+
+Code example omitted from narration. See the full PDF for the code.
+
+needs: quality-gate makes deploy strictly dependent on quality-gate succeeding — a failed Pytest suite or a Lighthouse accessibility score below your configured budget blocks the deploy entirely, the same gate a required build step provides in an Azure DevOps release pipeline.
+
+18.7 Hands-On Mini-Project: Full CI/CD Pipeline for the Whole Book’s Stack
+
+Folder structure project-root/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Three deploy targets, one repository: the Next.js frontend goes to Vercel for its Server Components and Edge support, the static documentation site goes to GitHub Pages for free hosting with a custom domain, and the FastAPI backend goes to a container host of your choice, all triggered from the same main branch merge, gated by the same Pytest + Lighthouse quality check.
+
+18.8 Real-World Production Tips & Gotchas • Match the platform to the workload, not the other way around. Forcing a long-running stateful FastAPI service onto a platform built for static/serverless hosting leads to timeouts and cold starts that no amount of configuration fully fixes. • Preview deployments (Vercel, Netlify) are a genuine staging environment — use them for every pull request, not just the final merge, the same discipline a dedicated staging slot enforces in .NET. • A quality gate that nobody can override blocks legitimate emergency fixes — provide a documented, audited manual override path (a workflow_dispatch input, or a required approval) rather than disabling the gate under pressure. • GitHub Pages’ custom-domain HTTPS certificate provisioning can take up to 24 hours after the CNAME file and DNS record are both in place — do not assume a misconfiguration if it has not appeared within the first hour. • Store every deployment token (VERCEL_TOKEN, NETLIFY_AUTH_TOKEN) as a GitHub encrypted secret, scoped to the minimum project/site it needs — never a personal, account-wide token shared across unrelated projects.
+
+18.9 Challenge Tasks • Level 1: Deploy the Chapter 15 Next.js frontend to Vercel and confirm a Preview Deployment is created automatically on a test pull request. • Level 2: Publish the Chapter 16 PWA’s static export to GitHub Pages with a custom domain. • Level 3: Add a Lighthouse CI budget file that fails the build if the accessibility score drops below 90. • Level 4: Wire the FastAPI backend’s Docker image build (using the containerization pattern from earlier in your own projects) into the same GitHub Actions workflow, deploying on every merge to main. • Level 5: Design a rollback strategy for each of the three platforms (Vercel, Netlify, GitHub Pages) — document exactly how you would revert a bad production deploy on each one in under five minutes.
+
+18.10 Cheat Sheet: Chapter 18 Summary Platform              Deploy command / mechanism Vercel                vercel --prod, or vercel deploy --prod --token=... Netlify               netlify deploy --prod --auth=... --site=... GitHub Pages          actions/upload-pages-artifact + actions/deploy-pages Quality gate          needs: quality-gate on the deploy job, backed by pytest + Lighthouse CI Env vars (Vercel)     NEXT_PUBLIC_ prefix for client-exposed values SPA/PWA routing       [[redirects]] from "/*" to "/index.html" status 200 (Netlify)
+
+That completes the 18-chapter journey: from a .venv and a first git commit, through data access, FastAPI architecture, a full production RAG and voice-agent stack, accessible and installable frontends, and finally a quality-gated CI/CD pipeline shipping all of it to production. The syntax changed on every page. The engineering discipline — typed contracts, guarded state, tested deployments — never did.
+
+Back Cover That completes the 18-chapter journey: from a .venv and a first git commit, through data access, FastAPI architecture, a full production RAG and voice-agent stack, accessible and installable frontends, and finally a quality-gated CI/CD pipeline shipping all of it to production. The syntax changed on every page. The engineering discipline — typed contracts, guarded state, tested deployments — never did.
+
+Author's Note This book was written for the .NET engineer standing at the edge of the Python and Generative AI ecosystem, unsure which parts of a decade of enterprise discipline still apply. The answer, chapter after chapter, was: almost all of it. Typed contracts become Pydantic models, dependency injection becomes FastAPI’s Depends(), and a guarded deployment pipeline looks the same whether it ships a .NET service or a FastAPI one. Thank you for making the jump — keep building.
+
+— Sandeep Miriyala

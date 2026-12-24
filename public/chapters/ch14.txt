@@ -1,0 +1,63 @@
+14.1 Why This Matters for .NET Developers Every FastAPI + Next.js build in this book so far is a real production stack — two processes, a frontend build step, deployment concerns. Sometimes you just need to prove an idea works in an afternoon, the same role a quick WPF or Blazor Server throwaway UI plays in a .NET shop’s prototyping phase. Streamlit turns a plain Python script into a shareable web app with zero frontend code — no HTML, no React, no build step.
+
+14.2 Local Machine Setup mkdir chapter14_project && cd chapter14_project python -m venv .venv .venv\Scripts\Activate.ps1      # macOS/Linux: source .venv/bin/activate pip install streamlit groq chromadb openai
+
+Folder layout chapter14_project/ app.py rag.py           # reuse Chapter 11's retrieve() / ingest() functions
+
+Run it with streamlit run app.py — that single command starts a local web server and opens a browser tab, with no separate build or deploy step, the fastest path from script to shareable demo in this entire book.
+
+14.3 Building the Interactive RAG & Groq Chat Prototype
+
+st.session_state: Streamlit’s per-browser-session memory Streamlit reruns your entire script top to bottom on every user interaction — st.session_state is the one place that survives those reruns, the rough equivalent of ASP.NET Core’s session state surviving across requests. import streamlit as st
+
+if "messages" not in st.session_state: st.session_state.messages = []   # survives every rerun, within one browser session
+
+st.title("Company Policy Assistant")
+
+for msg in st.session_state.messages: with st.chat_message(msg["role"]): st.write(msg["content"])
+
+Sidebar model and temperature controls with st.sidebar: st.header("Settings") model = st.selectbox("Model", ["llama-3.3-70b-versatile", "llama-3.1-8b- instant"])
+
+Code example omitted from narration. See the full PDF for the code.
+
+ingestion pipeline st.success(f"Ingested {uploaded_file.name}")
+
+Chat input and streamed response with st.write_stream
+
+Code example omitted from narration. See the full PDF for the code.
+
+they arrive st.session_state.messages.append({"role": "assistant", "content": answer})
+
+st.write_stream handles the entire incremental-rendering problem for you — no manual DOM updates, no WebSocket plumbing, just a Python generator yielding strings, and Streamlit renders them as they arrive, exactly as section 11.4’s hand-built StreamingResponse + fetch reader did in Next.js, but in four lines instead of forty.
+
+14.4 Hands-On Mini-Project: Full Streamlit RAG Chat App
+
+Terminal commands export GROQ_API_KEY=gsk_...       # Windows: $env:GROQ_API_KEY="gsk_..." export OPENAI_API_KEY=sk-...      # for embeddings streamlit run app.py
+
+app.py (complete)
+
+Code example omitted from narration. See the full PDF for the code.
+
+if "messages" not in st.session_state: st.session_state.messages = []
+
+st.title("Company Policy Assistant")
+
+with st.sidebar: st.header("Settings") model = st.selectbox("Model", ["llama-3.3-70b-versatile", "llama-3.1-8b- instant"])
+
+Code example omitted from narration. See the full PDF for the code.
+
+for msg in st.session_state.messages:
+
+Code example omitted from narration. See the full PDF for the code.
+
+14.5 Real-World Production Tips & Gotchas • Streamlit reruns the whole script on every interaction — any expensive setup (loading a model, opening a DB connection) belongs behind @st.cache_resource, not at module level unguarded, or it reruns on every single click.
+
+• st.session_state is per browser tab, not shared across users — do not mistake it for a server-side cache or a database; two users never see each other’s session_state. • Streamlit is a prototyping tool, not a replacement for the FastAPI + Next.js stack in production — it lacks fine-grained auth, custom routing, and the API contract a real frontend team needs to build against. • A long-running synchronous call inside the main script body blocks the whole UI thread for that user’s session — keep LLM calls streaming (st.write_stream) rather than blocking wherever possible. • Never hardcode API keys in app.py for a shared demo — use st.secrets (Streamlit’s built-in secrets management) the same way you would use appsettings.json + user-secrets in a .NET project, never commit a key to git.
+
+14.6 Challenge Tasks • Level 1: Add a "Clear conversation" button that resets st.session_state.messages. • Level 2: Wrap the ChromaDB collection initialization in @st.cache_resource so it is not recreated on every rerun. • Level 3: Add a confidence-threshold guardrail (Chapter 10) that shows a warning banner via st.warning() when retrieval distance is too high. • Level 4: Add a download button (st.download_button) that exports the full chat history as a JSON file. • Level 5: Deploy the app to Streamlit Community Cloud (or any host) and measure cold-start time versus the FastAPI + Next.js stack from Chapter 11.
+
+14.7 Cheat Sheet: Chapter 14 Summary Streamlit API              What it does st.session_state           Per-session state that survives script reruns st.sidebar                 A persistent side panel for settings/controls st.file_uploader           A file upload widget, returns a file-like object st.chat_input /            Chat-shaped input box and message bubbles st.chat_message st.write_stream            Renders a generator’s output incrementally, like token streaming
+
+@st.cache_resource         Caches an expensive object (DB connection, model) across reruns st.secrets                 Secret management, analogous to .NET user-secrets/appsettings
+
+Next: Part IV begins — Chapter 15 brings Tailwind CSS and WCAG accessibility standards into the Next.js frontend this book has been building throughout, including a direct comparison of how AI image generation handles (and often fails) accessibility contrast requirements.

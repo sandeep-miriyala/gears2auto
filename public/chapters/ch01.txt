@@ -1,0 +1,407 @@
+As a .NET developer, learning Python becomes much easier when you map Python concepts to familiar C# concepts.
+
+In this article, we will explore Object-Oriented Programming (OOP) in Python and compare each concept with its C# equivalent.
+
+Why Learn OOP in Python?
+
+Python is heavily used in:
+
+• Artificial Intelligence
+
+• Machine Learning
+
+• FastAPI Web Development
+
+• Automation
+
+• Data Science
+
+• OCR Applications
+
+• Generative AI
+
+Understanding OOP helps you build maintainable, reusable, and scalable applications.
+
+Python Data Types
+
+Before learning OOP, let's quickly review common Python data types.
+
+Pytho        Example            C# n                          Equivalent
+
+int     age = 35          int
+
+float   salary =          double 100000.50
+
+str     name =            string "Sandeep"
+
+bool    status = True     bool
+
+list    [1,2,3]           List
+
+tuple   (1,2,3)           Tuple
+
+dict    {"name":"Sande Dictionary ep"}
+
+set     {1,2,3}           HashSet
+
+Example:
+
+Code example omitted from narration. See the full PDF for the code.
+
+1. Class
+
+A class is a blueprint used to create objects.
+
+Python
+
+class Employee:
+
+pass
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+Think of a class as a template.
+
+2. Object
+
+An object is an instance of a class.
+
+Python
+
+emp = Employee()
+
+C#
+
+Employee emp = new Employee();
+
+3. Properties
+
+Properties store data related to an object.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+C#
+
+public string Name { get; set; }
+
+public int Age { get; set; }
+
+4. Constructor (init)
+
+Constructors initialize objects.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+Python
+
+self.name = name
+
+C#
+
+this.Name = name;
+
+Both refer to the current object.
+
+6. Dataclass
+
+Python provides dataclasses to reduce boilerplate code.
+
+Python
+
+from dataclasses import dataclass
+
+@dataclass
+
+Code example omitted from narration. See the full PDF for the code.
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+Dataclasses are commonly used in FastAPI and AI projects.
+
+7. Inheritance
+
+Inheritance allows child classes to reuse parent functionality.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+8. Abstract Base Class (ABC)
+
+ABC is Python's version of an abstract class.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+Abstract classes cannot be instantiated directly.
+
+9. Abstract Methods
+
+Abstract methods force child classes to provide implementations.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+pass
+
+C#
+
+public abstract void Display();
+
+10. Method Override
+
+Child classes implement abstract methods.
+
+Python
+
+class PermanentEmployee(Employee):
+
+def display(self):
+
+print("Employee Details")
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+11. Polymorphism
+
+The same method behaves differently depending on the object.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+for emp in employees:
+
+emp.display()
+
+C#
+
+Employee emp = new PermanentEmployee();
+
+emp.Display();
+
+Different implementations execute at runtime.
+
+12. Static Methods
+
+Static methods belong to the class rather than an object.
+
+Python
+
+Code example omitted from narration. See the full PDF for the code.
+
+Usage:
+
+Employee.company()
+
+C#
+
+Code example omitted from narration. See the full PDF for the code.
+
+Usage:
+
+Employee.Company();
+
+Complete OOP Example
+
+The following example combines:
+
+✓ Dataclass
+
+✓ Abstract Base Class
+
+✓ Abstract Method
+
+✓ Inheritance
+
+✓ Polymorphism
+
+✓ Static Method
+
+Mini Project – Employee Management System
+
+Objective
+
+Build a simple Employee Management System using:
+
+✓ Data Types
+
+✓ Class
+
+✓ Object
+
+✓ Constructor
+
+✓ Dataclass
+
+✓ Abstract Base Class
+
+✓ Abstract Method
+
+✓ Inheritance
+
+✓ Polymorphism
+
+✓ Static Method
+
+Project Requirements
+
+Create an application that:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Classes
+
+Employee (Abstract Base Class)
+
+Properties:
+
+• name
+
+• age
+
+• salary
+
+• status
+
+Methods:
+
+• display()
+
+• company()
+
+PermanentEmployee
+
+Code example omitted from narration. See the full PDF for the code.
+
+ContractEmployee
+
+Code example omitted from narration. See the full PDF for the code.
+
+Expected Output
+
+Company Name: OpenAI
+
+Permanent Employee
+
+Name: Sandeep
+
+Age: 35
+
+Salary: 100000
+
+Status: True
+
+Contract Employee
+
+Name: John
+
+Age: 28
+
+Salary: 50000
+
+Status: True
+
+Project Structure python-oop-demo/
+
+│
+
+├── employee_management.py
+
+└── README.md
+
+How to Run
+
+Open VS Code Terminal
+
+Run:
+
+python employee_management.py
+
+Challenge Tasks
+
+Level 1
+
+Add Employee ID
+
+Level 2
+
+Add Department
+
+Level 3
+
+Store multiple employees in a list
+
+Level 4
+
+Display all employees using polymorphism
+
+Level 5
+
+Read employee data from JSON file
+
+Level 6
+
+Save employee data into JSON file
+
+Real-World Mapping
+
+This project teaches concepts used in:
+
+• FastAPI Models
+
+• AI Agent Objects
+
+• LangChain Tools
+
+• Enterprise Business Applications
+
+• OCR Data Models
+
+• Production Python Applications
+
+employee_management.py code
+
+Code example omitted from narration. See the full PDF for the code.
+
+@dataclass
+
+class Employee(ABC):
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+CHAPTER 1 SUMMARY • self replaces this, __init__ replaces C# constructors, and @dataclass mirrors a C# record type. • ABC + @abstractmethod give you the same contract-first design as a C# abstract class. • Polymorphism works identically: iterate over a base-typed collection and call the overridden method.

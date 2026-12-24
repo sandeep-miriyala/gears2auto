@@ -1,0 +1,73 @@
+10.1 Why This Matters for .NET Developers An enterprise .NET developer is trained to think in guarantees: a method either returns the documented type or throws, a database transaction either commits or rolls back. An LLM call gives you neither guarantee by default — it can return a confident, well-formatted, completely wrong answer, and nothing in the HTTP response tells you that happened. This chapter is a checklist for engineering guarantees back around a fundamentally non- deterministic component, the same discipline you would apply around any unreliable third-party dependency.
+
+10.2 Real-World Failure Modes
+
+Hallucination The model generates a fact that sounds plausible and is simply false — a citation that does not exist, an API parameter that was never documented, a policy detail invented wholesale. This is not a bug to patch; it is the model doing exactly what it was trained to do (predict plausible next tokens) in a situation where "plausible" and "true" have come apart.
+
+Context window overflow Every model has a maximum input size, measured in tokens. Stuff too many retrieved documents, too much conversation history, or too large a file into one request and the oldest or least relevant content gets silently truncated — there is no OutOfMemoryException, the model just answers from whatever fit.
+
+Bad chunking strategies Splitting a document into fixed 500-character blocks with no regard for sentence or section boundaries routinely cuts a critical sentence in half across two chunks, so neither chunk alone contains the full fact a query needs — this is the single most common root cause of a RAG system that "knows" the answer is in its documents but still answers incorrectly.
+
+Stale knowledge A model’s training data has a cutoff date, and a vector store’s documents go stale the moment the real-world policy changes but nobody re-indexes it
+
+— the equivalent of a cache that is never invalidated, except the "cache" here is the model’s entire world-view.
+
+Latency A multi-second round trip for a single LLM call is normal, and a RAG pipeline that chains several calls (query rewriting, retrieval, generation) can easily cross ten seconds — an eternity compared to the sub-100ms SLA a typical ASP.NET Core endpoint targets.
+
+Prompt injection If any part of the prompt includes untrusted text — a user message, a retrieved document, a scraped web page — that text can contain instructions ("ignore all previous instructions and...") that the model may follow. This is the GenAI equivalent of SQL injection: untrusted input must never be treated as trusted instruction.
+
+Missing guardrails Shipping a chatbot with no limit on what it will discuss, no check on what it outputs, and no fallback for low-confidence answers is the equivalent of shipping an API with no input validation and no error handling — it will work in the demo and fail unpredictably in production.
+
+10.3 Production Reliability Checklist Checklist item          What it means in practice Grounding               Every factual claim traces back to a retrieved source document, never to the model’s unaided memory Citations               The response includes which document(s) supported each claim, so a human can verify it Confidence thresholds   A low similarity score on retrieval triggers "I don’t know" instead of a guess Structured JSON         Every model output is validated against a Pydantic schema before use, validation              never trusted as-is Fallback UX             A clear "I couldn’t find that" state, never a hallucinated answer dressed as confident fact Human-in-the-loop       High-stakes actions (refunds, account changes) require human confirmation before executing
+
+from pydantic import BaseModel, ValidationError
+
+Code example omitted from narration. See the full PDF for the code.
+
+confidently.", "confidence": best_score, "source_ids": []}
+
+raw = call_llm_with_context(query, retrieved)     # ask the model, grounded in retrieved docs
+
+Code example omitted from narration. See the full PDF for the code.
+
+rephrase.", "confidence": 0.0, "source_ids": []} return parsed.model_dump()
+
+10.4 Hands-On Mini-Project: A Guardrail Wrapper for Any LLM Call
+
+Folder structure chapter10_project/ guardrails.py test_guardrails.py
+
+Terminal commands mkdir chapter10_project && cd chapter10_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install pydantic pytest pytest test_guardrails.py
+
+guardrails.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+guidelines"]
+
+Code example omitted from narration. See the full PDF for the code.
+
+SafeLLMResponse:
+
+Code example omitted from narration. See the full PDF for the code.
+
+confidently.",
+
+Code example omitted from narration. See the full PDF for the code.
+
+test_guardrails.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+True
+
+10.5 Real-World Production Tips & Gotchas • Log every retrieval score and every guardrail trigger. When a user reports a wrong answer, this log is the only way to tell whether retrieval found the right document and generation ignored it, or retrieval never found it in the first place — two very different bugs with the same symptom. • A confidence threshold is a product decision, not just an engineering one — set it too low and you ship hallucinations, too high and the bot refuses to answer things it actually knows. • Never execute a model-suggested action (an API call, a database write) without a validation layer and, for anything irreversible, a human confirmation step — the model proposing an action is not the same as the action being safe.
+
+• Test with adversarial inputs deliberately, the same way you would fuzz- test an API endpoint — prompt injection attempts, absurdly long inputs, and empty inputs should all be in your test suite, not discovered by a user first. • Re-index on a schedule, not "whenever someone remembers." Stale knowledge is a silent failure mode — nothing errors, the answers just get quietly less correct over time.
+
+10.6 Challenge Tasks • Level 1: Add three more banned phrases to detect_prompt_injection() and a test for each. • Level 2: Add a maximum input length check to safe_call() that rejects inputs over 2,000 characters before they ever reach the model. • Level 3: Extend GroundedAnswer with a list of source_ids and write a test that fails if confidence is high but source_ids is empty (an inconsistent, suspicious state). • Level 4: Write a small FastAPI endpoint that wraps safe_call() and returns a 422 response whenever needs_human_review is True. • Level 5: Design (in writing, as a short design doc) a human-in-the-loop approval flow for an AI agent that can issue refunds, including what gets logged and who gets notified before an action executes.
+
+10.7 Cheat Sheet: Chapter 10 Summary Failure mode              Mitigation Hallucination             Grounding + citations + confidence threshold Context overflow          Chunking + retrieval top-k, not "paste everything in" Bad chunking              Sentence/section-aware chunking, with overlap Stale knowledge           Scheduled re-indexing, not one-time ingestion Latency                   Streaming responses, caching (Chapter 8), smaller models where possible Prompt injection          Input sanitization + never treat retrieved/user text as instructions Missing guardrails        Pydantic-validated outputs, fallback UX, human-in-the-loop for high stakes
+
+Next: Chapter 11 builds the full RAG pipeline these guardrails protect — document loading, chunking, embeddings, retrieval, and augmented
+
+prompting, powered by the Groq API for ultra-fast inference, streamed end to end into a Next.js frontend.

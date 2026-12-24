@@ -1,0 +1,53 @@
+How to manage environments, handle files, and work with JSON data.
+
+1. Environment Management (The “Sandboxing”) In .NET, dotnet new and NuGet handle everything. In Python, we have to create our own "bubbles" to keep our dependencies isolated.
+
+The Golden Rule: The “Sandboxing” Workflow
+
+Code example omitted from narration. See the full PDF for the code.
+
+2. File I/O and the Modern Path
+
+In .NET, we are used to System.IO. In Python, we use the pathlib
+
+module. It is much more object-oriented and cleaner.
+
+Read a file: Path("data.json").read_text()
+
+Write a file: Path("data.json").write_text(content)
+
+Pro-Tip: Always use the with statement. It’s Python’s version of the using block in C#, ensuring files are closed automatically, even if your
+
+code crashes
+
+Mini-Project: Employee JSON CRUD Application
+
+Let’s put it all together. We’ll build a simple CLI tool that uses a JSON
+
+file as our “database.”
+
+Step 1: create .py file and in vsc terminal copy and paste the below
+
+code
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+while True:
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+CHAPTER 2 SUMMARY • pip freeze > requirements.txt / pip install -r requirements.txt replace .csproj-managed NuGet restore. • pathlib.Path replaces manual string concatenation for cross-platform file paths. • json.dumps/json.loads with a tiny load_data()/save_data() pair gives you a file-backed CRUD store with no database.

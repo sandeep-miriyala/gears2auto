@@ -1,0 +1,93 @@
+Middleware
+
+7.1 Why This Matters for .NET Developers Chapter 3 got a single FastAPI file running. A production API, like a production ASP.NET Core app, needs the same things: routes organized into modules, a dependency injection container wiring up database sessions and settings, and middleware for cross-cutting concerns like CORS. FastAPI gives you all three, and every one of them has a near- literal ASP.NET Core counterpart.
+
+7.2 Modular Routes with APIRouter ASP.NET Core’s [ApiController] + [Route("api/[controller]")] groups endpoints into a controller class. FastAPI’s APIRouter groups them into a router object you build in one file and mount in another, with a shared prefix, tags for Swagger grouping, and versioning baked into the prefix itself.
+
+Code example omitted from narration. See the full PDF for the code.
+
+@router.get("")
+
+Code example omitted from narration. See the full PDF for the code.
+
+app.include_router(employees.router) // ASP.NET Core equivalent [ApiController] [Route("api/v1/employees")]
+
+Code example omitted from narration. See the full PDF for the code.
+
+7.3 Path Parameters, Query Parameters, and response_model
+
+Code example omitted from narration. See the full PDF for the code.
+
+response_model does double duty: it filters the outgoing JSON down to exactly the declared Pydantic fields (so an internal password_hash field on your ORM object can never leak), and it drives the Swagger schema automatically — the same dual role a C# DTO class plays when you map an entity to it before returning.
+
+Code example omitted from narration. See the full PDF for the code.
+
+has it
+
+Code example omitted from narration. See the full PDF for the code.
+
+automatically
+
+7.4 Dependency Injection: Depends() vs. AddScoped/AddSingleton/AddTransient .NET’s IServiceCollection registers services with an explicit lifetime — Scoped (one instance per request), Singleton (one instance for the app’s lifetime), or Transient (a new instance every time it is requested). FastAPI’s Depends() achieves the same three lifetimes, but the lifetime is expressed by how the dependency function itself is written, not by a registration call. .NET lifetime                                 FastAPI equivalent services.AddSingleton<Settings>()             A module-level object, or @lru_cache() on a factory function
+
+Code example omitted from narration. See the full PDF for the code.
+
+@lru_cache()
+
+Code example omitted from narration. See the full PDF for the code.
+
+ends
+
+Code example omitted from narration. See the full PDF for the code.
+
+on a scoped service
+
+Code example omitted from narration. See the full PDF for the code.
+
+): return db.query(Employee).get(employee_id)
+
+The yield in get_db() is the mechanism: everything before yield runs before the route handler, like constructor injection; everything after yield runs after the response, like Dispose(). FastAPI calls this a "dependency with cleanup," and it is the single most important pattern in any production FastAPI app, because it is where database sessions, file handles, and locks are scoped correctly to one request.
+
+7.5 CORS Middleware CORS in ASP.NET Core is registered as named policies in Program.cs. FastAPI wraps the same underlying concept — Starlette’s CORSMiddleware — as a single add_middleware() call. from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+
+Code example omitted from narration. See the full PDF for the code.
+
+7.6 Hands-On Mini-Project: Modular Employee API with Scoped DB Sessions
+
+Folder structure chapter07_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands mkdir -p chapter07_project/routers && cd chapter07_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install fastapi "uvicorn[standard]" sqlalchemy uvicorn main:app --reload
+
+dependencies.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+routers/employees.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+Code example omitted from narration. See the full PDF for the code.
+
+main.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+app.include_router(employees.router)
+
+7.7 Real-World Production Tips & Gotchas • Never set allow_origins=["*"] together with allow_credentials=True in production — browsers reject that combination, and even when they do not, it defeats the point of CORS entirely. • A yield dependency’s finally block runs even if the route handler raises — this is what makes get_db() safe, but only if you actually put the cleanup in finally, not just after yield. • @lru_cache() on a settings factory is the FastAPI idiom for a singleton, but it caches based on arguments — if get_settings() ever takes a parameter, each distinct argument gets its own cached instance, which usually is not what you want for app-wide configuration. • APIRouter prefixes stack: a router with prefix="/employees" included into an app with its own prefix="/api/v1" produces "/api/v1/employees" — easy to double up by accident when refactoring. • response_model silently drops any field not declared on the output model — useful for hiding secrets, but a quietly broken contract if a frontend expects a field you forgot to declare.
+
+7.8 Challenge Tasks • Level 1: Add a DELETE /api/v1/employees/{id} endpoint that returns 204 No Content on success.
+
+• Level 2: Add a second router, departments.py, and mount both routers under a shared /api/v1 prefix set once on the app instead of on each router. • Level 3: Write a Depends() dependency that reads an x-api-key header and raises HTTPException(401) if it does not match an expected value, then apply it to every route in employees.router. • Level 4: Convert get_settings() into a dependency that reads from environment variables via pydantic-settings, and inject it into a route that needs a database URL. • Level 5: Reproduce the whole mini-project in ASP.NET Core with a scoped DbContext, an API key middleware, and CORS policy, then compare the line count and the number of places each framework needed explicit registration versus inferred wiring.
+
+7.9 Cheat Sheet: Chapter 7 Summary
+
+Code example omitted from narration. See the full PDF for the code.
+
+Singleton DI           AddSingleton                    @lru_cache() factory Scoped DI              AddScoped                       yield dependency Transient DI           AddTransient                    plain function + Depends() CORS                   AddCors / UseCors               add_middleware(CORSMiddlewar e, ...)
+
+Next: Chapter 8 adds Redis caching in front of this API and connects it to a Next.js App Router frontend, cutting both latency and LLM token costs for the AI chapters ahead.

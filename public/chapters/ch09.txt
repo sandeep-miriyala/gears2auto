@@ -1,0 +1,95 @@
+Databases
+
+9.1 Why This Matters for .NET Devs Part III is where this book turns from "Python that replaces C#" into "Python that does things C# applications typically call out to as a service." There is no ASP.NET Core equivalent to an LLM call — the closest .NET analogy is calling any external HTTP API, like a payment gateway, except the response is probabilistic text instead of a deterministic transaction result. Treat every LLM call the way you would treat any third-party API call: with retries, timeouts, and cost awareness.
+
+9.2 OpenAI Chat Completions A chat completion request is a list of messages, each with a role. system sets behavior, user is the human’s turn, assistant is the model’s own prior turns — the same three-role structure every major LLM provider has standardized on.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Structured outputs Rather than parsing free text, you can ask the model to fill in a Pydantic schema directly — the same discipline response_model gives you on a
+
+Code example omitted from narration. See the full PDF for the code.
+
+Streaming responses
+
+Code example omitted from narration. See the full PDF for the code.
+
+for chunk in stream:
+
+Code example omitted from narration. See the full PDF for the code.
+
+generated
+
+9.3 Embeddings: Turning Text into Vectors An embedding is a list of floats (1536 of them for text-embedding-3-small) that places a piece of text in a high-dimensional space where meaning, not spelling, determines distance. "car" and "automobile" land close together; "car" and "banana" land far apart — this is what lets semantic search find a relevant document even when it shares zero exact words with the query.
+
+Code example omitted from narration. See the full PDF for the code.
+
+Cosine similarity: the math behind "how close are these two meanings"
+
+Code example omitted from narration. See the full PDF for the code.
+
+you will almost always see values between 0 and 1. A value above roughly
+
+0.8 usually means "closely related"; this threshold is the semantic-search equivalent of a SQL LIKE '%keyword%' match, except it catches paraphrases a keyword search would miss entirely.
+
+9.4 Vector Databases: ChromaDB and FAISS A vector database stores embeddings alongside metadata and answers one question extremely fast at scale: "give me the top-k vectors closest to this query vector." ChromaDB is the easiest to start with locally; FAISS (from Meta) is the library many production vector databases use internally for the actual nearest-neighbor search.
+
+ChromaDB: local setup and CRUD pip install chromadb
+
+Code example omitted from narration. See the full PDF for the code.
+
+collection.add(
+
+Code example omitted from narration. See the full PDF for the code.
+
+week.",
+
+Code example omitted from narration. See the full PDF for the code.
+
+clause )
+
+Code example omitted from narration. See the full PDF for the code.
+
+FAISS: the raw similarity engine
+
+Code example omitted from narration. See the full PDF for the code.
+
+on normalized vectors
+
+vectors = np.array([get_embedding(doc) for doc in documents]).astype("float32") faiss.normalize_L2(vectors) index.add(vectors)
+
+query_vector = np.array([get_embedding("vacation days")]).astype("float32") faiss.normalize_L2(query_vector) distances, indices = index.search(query_vector, k=2)   # top-2 nearest neighbors print(indices, distances)
+
+9.5 Hands-On Mini-Project: Semantic Policy Search API
+
+Folder structure chapter09_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands mkdir chapter09_project && cd chapter09_project python -m venv .venv && .venv\Scripts\Activate.ps1 pip install fastapi "uvicorn[standard]" openai chromadb export OPENAI_API_KEY=sk-...        # Windows: $env:OPENAI_API_KEY="sk-..." uvicorn main:app --reload
+
+main.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+@app.post("/policies/search")
+
+Code example omitted from narration. See the full PDF for the code.
+
+results["distances"][0])
+
+Code example omitted from narration. See the full PDF for the code.
+
+policy even though the query shares almost no words with the stored document — this is semantic search in action, and it is the foundation Chapter 11’s RAG pipeline builds directly on top of.
+
+9.6 Real-World Production Tips & Gotchas • Always set a temperature deliberately for production use cases. 0 to 0.3 for extraction and classification tasks where you want consistency; higher for creative writing — never leave it at a library default without thinking about which behavior your feature needs. • Embedding models and chat models are versioned independently. Re- embedding your whole document store after switching embedding model versions is mandatory — vectors from two different model versions are not comparable to each other. • Cosine similarity alone does not guarantee relevance for short or generic queries — combine it with metadata filtering (department, date range, document type) the way you would combine a SQL WHERE clause with a LIKE search. • ChromaDB’s PersistentClient writes to disk continuously; back it up like any other database, and never point two processes at the same path concurrently without coordinating writes. • Token usage on every completion call is visible on response.usage — log it from day one. It is the single most useful number for predicting your OpenAI bill before it surprises you.
+
+9.7 Challenge Tasks • Level 1: Call the embeddings API for 3 related words and 3 unrelated words, print every pairwise cosine similarity, and verify the related pairs score higher. • Level 2: Add response_format with a Pydantic model to classify a piece of customer feedback as Positive/Negative/Neutral with a confidence score. • Level 3: Extend the policy search collection with 10 real policy documents and metadata, then query with a metadata filter. • Level 4: Build a streaming FastAPI endpoint (using StreamingResponse) that forwards OpenAI’s token stream directly to the client. • Level 5: Benchmark ChromaDB vs. a raw FAISS IndexFlatIP on 1,000 synthetic documents for query latency, and plot the results.
+
+9.8 Cheat Sheet: Chapter 9 Summary Concept                     API / Tool
+
+Code example omitted from narration. See the full PDF for the code.
+
+Similarity metric          cosine_similarity(a, b) via numpy dot/norm Vector DB (easy)           chromadb.PersistentClient() + collection.query() Vector DB (raw/fast)       faiss.IndexFlatIP + index.search() Metadata filtering         collection.query(where={...})
+
+Next: Chapter 10 steps back from the happy path and confronts why chatbots fail in production — hallucinations, context overflow, bad chunking — and builds the reliability checklist Chapter 11’s RAG pipeline is designed around.

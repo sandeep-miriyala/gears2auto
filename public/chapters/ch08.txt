@@ -1,0 +1,55 @@
+8.1 Why This Matters for .NET Developers IDistributedCache backed by Redis is a familiar pattern in ASP.NET Core. The same Redis server, the same cache-aside pattern, and almost the same API surface carry straight over to Python’s redis client. The stakes are higher once GenAI enters the picture, though: an uncached LLM call does not just cost latency, it costs real money per token, so caching becomes a cost-control feature, not only a performance one.
+
+8.2 Setting Up Redis # Local Redis via Docker (fastest way to get started) docker run -d --name redis -p 6379:6379 redis:7-alpine
+
+# Or use Redis Cloud's free tier and get a connection URL like: # redis://default:password@host:port
+
+pip install redis
+
+8.3 The Cache-Aside Pattern Cache-aside is the same pattern IDistributedCache.GetAsync/SetAsync encourages: check the cache first, fall back to the real source on a miss, then populate the cache for next time, with a TTL so stale data expires instead of living forever. ASP.NET Core (IDistributedCache)                  Python (redis-py)
+
+Code example omitted from narration. See the full PDF for the code.
+
+DistributedCacheEntryOptions.SlidingExpiration    redis_client.expire(key, ttl_seconds)
+
+Code example omitted from narration. See the full PDF for the code.
+
+UPDATE/DELETE
+
+8.4 Why Caching Matters Even More for GenAI Apps An LLM call is not just slow, it is billed per token. Caching the embedding of a frequently repeated query, or the full answer to a common question, converts a paid API call into a sub-millisecond Redis lookup — the same instinct as caching an expensive SQL aggregate, but with a dollar figure attached to every cache miss.
+
+Code example omitted from narration. See the full PDF for the code.
+
+8.5 Integrating the Next.js (App Router) Frontend A Next.js Server Component can call the FastAPI + Redis backend directly with fetch, no client-side JavaScript required for the initial render — and the response can carry a cache hit/miss header so the UI can show the user whether an answer came back instantly or was freshly computed.
+
+Code example omitted from narration. See the full PDF for the code.
+
+else "MISS"
+
+Code example omitted from narration. See the full PDF for the code.
+
+A Client Component can show a loading state while a mutation invalidates the cache — the same optimistic-update pattern React developers already use with any backend, Redis or not.
+
+Code example omitted from narration. See the full PDF for the code.
+
+8.6 Hands-On Mini-Project: Cached Employee Lookup Service
+
+Folder structure chapter08_project/
+
+Code example omitted from narration. See the full PDF for the code.
+
+Terminal commands docker run -d --name redis -p 6379:6379 redis:7-alpine mkdir -p chapter08_project/backend && cd chapter08_project/backend python -m venv .venv && .venv\Scripts\Activate.ps1 pip install fastapi "uvicorn[standard]" redis uvicorn main:app --reload --port 8000
+
+cd .. && npx create-next-app@latest frontend --app --typescript cd frontend && npm run dev
+
+Hit GET /api/employees/1 twice. The first call’s X-Cache-Status is MISS, the second is HIT — and the Next.js page shows that cache status to the user without any extra client-side JavaScript.
+
+8.7 Real-World Production Tips & Gotchas • Always invalidate on write. A cache that is never invalidated after an UPDATE or DELETE serves stale data forever — the exact same bug IDistributedCache produces if you forget RemoveAsync after a save. • Pick a TTL deliberately, never "forever." Even a generous TTL (an hour, a day) bounds how stale data can get, and costs you nothing on the happy path where the underlying data rarely changes. • Cache keys must be collision-free across unrelated data. Prefix every key by its domain (employee:, llm:, session:) the same way you would namespace cache keys in ASP.NET Core. • A cache stampede — many requests missing the same key at once and all hammering the database simultaneously — is solved the same way in both stacks: a short-lived lock around the recompute, or serving slightly stale data while one request refreshes it. • decode_responses=True on the Redis client returns plain Python strings instead of bytes — convenient, but remember you still have to json.loads() anything you stored as JSON.
+
+8.8 Challenge Tasks • Level 1: Add a GET /api/cache/{key} debug endpoint that returns a cached value’s raw contents and remaining TTL via r.ttl(key). • Level 2: Add an invalidate_employee_cache() call to your PUT/PATCH employee update endpoint from Chapter 7.
+
+• Level 3: Implement a simple distributed lock with Redis’s SET key value NX EX ttl to prevent a cache stampede on a popular key. • Level 4: Add the X-Cache-Status header pattern to the LLM cache from section 8.4, and surface it in a Next.js chat UI as a small "cached" badge. • Level 5: Benchmark 100 requests to a cached vs. uncached endpoint with a simple Python script using time.perf_counter(), and produce a bar chart comparing average latency.
+
+8.9 Cheat Sheet: Chapter 8 Summary Concept                  ASP.NET Core                       Python / Next.js Cache client             IDistributedCache                  redis.Redis(...) Get                      GetStringAsync(key)                r.get(key) Set with TTL             SetStringAsync(key, value, opts)   r.setex(key, ttl, value) Invalidate               RemoveAsync(key)                   r.delete(key) Cache-aside pattern      check cache -> DB -> populate      identical pattern, same shape Cache status to client   custom response header             response.headers["X-Cache- Status"] Frontend fetch           HttpClient / fetch                 fetch() in a Server Component
+
+Next: Part III begins — Chapter 9 moves from caching data to generating it, starting with the OpenAI API, embeddings, and vector databases that power every GenAI feature in the rest of this book.

@@ -1,0 +1,105 @@
+Conditional Operations
+
+4.1 Why This Matters for .NET Developers In C#, the compiler is your safety net. Every variable has a declared type, every collection is generic and strongly typed, and the C# compiler will stop you cold before a mismatched type ever reaches production. Python takes the opposite stance: types exist, but they are checked at runtime, not compile time, and the same variable name can happily hold an int on one line and a string three lines later. This is not a weakness to tolerate — it is a different contract. Python trades compile-time guarantees for runtime flexibility and far less boilerplate, which is exactly why it dominates data science, automation, and AI tooling, where the shape of the data is often discovered at runtime rather than fixed in advance. By the end of this chapter you will read Python’s collections, comprehensions, and conditional logic as fluently as you read LINQ and switch expressions today, and you will know exactly which C# instincts to keep and which ones will quietly get you in trouble.
+
+4.2 Primitives Recap: Static Typing vs. Dynamic Typing with Hints Python’s built-in types map directly onto the C# primitives you already know. The difference is where the type lives: in C# it lives on the variable declaration; in Python it lives on the value itself, and the variable is just a label pointing at it.
+
+Code example omitted from narration. See the full PDF for the code.
+
+The type hint (age: int) is a promise you make to readers and to tools like Pylance — it is not enforced by the Python interpreter the way a C# type is enforced by the compiler. A function can still be called with the wrong type and Python will not stop you; it will simply fail later, at whatever line actually tries to use the value incorrectly. This is why type hints, combined with a static checker, are non-negotiable in any Python codebase an enterprise team ships.
+
+4.3 Collections Deep Dive C# gives you four everyday collection types from System.Collections.Generic. Python gives you four built-in literals with no imports at all. The mental mapping is almost one-to-one.
+
+Code example omitted from narration. See the full PDF for the code.
+
+ValueTuple
+
+Code example omitted from narration. See the full PDF for the code.
+
+Two gotchas trip up every C# developer on day one: • A Python tuple is immutable, just like a C# ValueTuple assigned with readonly intent — but Python never enforces readonly on the variable itself, only on the tuple’s contents. • An empty {} is a dict, not a set. To create an empty set you must write set(), never {}.
+
+4.4 Slicing: list[start:stop:step] C# developers reach for LINQ’s Skip() and Take(), or Range, to pull sub- sequences out of a list. Python bakes this directly into the indexing syntax with the slice operator.
+
+Code example omitted from narration. See the full PDF for the code.
+
+numbers.Skip(1).Take(3)
+
+Code example omitted from narration. See the full PDF for the code.
+
+Slicing never raises an IndexError, even for an out-of-range stop value — numbers[0:999] on a 6-item list simply returns everything it has. This is friendlier than C#’s Range indexer, which throws ArgumentOutOfRangeException on an overshoot, but it also means a typo in a slice bound fails silently instead of loudly.
+
+4.5 Comprehensions vs. LINQ A Python comprehension and a LINQ query expression solve the exact same problem: build a new collection from an existing one, with filtering and projection in a single readable line.
+
+List comprehension vs. .Select() / .Where()
+
+Code example omitted from narration. See the full PDF for the code.
+
+Dict comprehension vs. .ToDictionary()
+
+Code example omitted from narration. See the full PDF for the code.
+
+A comprehension reads right-to-left compared to a for-loop: the expression comes first, the loop second, the filter last. Once that ordering clicks, comprehensions become the most natural way to write Python — but see the Production Tips section below for when to stop using them.
+
+4.6 Conditional Operations: if / elif / else, Ternaries, and match / case C# construct                         Python equivalent
+
+if (x > 0) { ... } else if (x < 0) { ... } else { ... }   if x > 0: ... \n elif x < 0: ... \n else: ... string label = age >= 18 ? "Adult" : "Minor";             label = "Adult" if age >= 18 else "Minor" switch expression (C# 8+) with pattern                    match / case (Python 3.10+) with structural matching                                                  patterns
+
+match / case vs. C# switch expressions
+
+Code example omitted from narration. See the full PDF for the code.
+
+Python’s match statement is newer and, unlike C#’s switch expression, it is a full structural pattern matcher: it can destructure tuples, dicts, and objects by shape, not just compare a single value. We will put that power to work when we parse JSON payloads from the OpenAI API in Part III.
+
+4.7 Truthy and Falsy: The Silent Gotcha for C# Developers C# requires an actual bool everywhere a condition is expected — if (someList) will not even compile. Python has no such restriction: every value has an implicit truthiness, and an empty collection, an empty string, the number zero, and None are all falsy.
+
+Code example omitted from narration. See the full PDF for the code.
+
+process(None)   # "Nothing to process" process([])     # "Nothing to process" process([1, 2]) # "Processing 2 items"
+
+The gotcha: if items catches both "items is None" and "items is an empty list" in one branch. That is usually what you want, but when you specifically
+
+need to distinguish "no list was ever passed" from "an empty list was passed on purpose," you must write if items is None explicitly — never if items == None, which works but is considered unpythonic, and never just if items, which hides the distinction entirely.
+
+4.8 Hands-On Mini-Project: Employee Payroll Filter & Report CLI We will combine everything from this chapter — collections, slicing, comprehensions, and match/case — into one small, runnable command- line tool that reads a list of employees and prints a formatted payroll band report.
+
+Folder structure chapter04_project/ app.py employees.py
+
+Terminal commands mkdir chapter04_project cd chapter04_project python -m venv .venv .venv\Scripts\Activate.ps1      # macOS/Linux: source .venv/bin/activate code .
+
+employees.py from dataclasses import dataclass
+
+@dataclass
+
+Code example omitted from narration. See the full PDF for the code.
+
+app.py
+
+Code example omitted from narration. See the full PDF for the code.
+
+loop)
+
+Code example omitted from narration. See the full PDF for the code.
+
+entirely (is_active is False), and everyone else sorted into the correct band by the match/case logic — the same decision tree a C# switch expression would have produced on a DTO.
+
+4.9 Real-World Production Tips & Gotchas • Stop nesting comprehensions past one level. A comprehension inside a comprehension saves lines but costs every future reader two re-reads to untangle — drop to a plain for loop instead. • Never use a mutable default argument. def add_item(item, bucket=[]): reuses the same list object across every call that omits bucket, silently accumulating state between unrelated calls. Use bucket: list | None = None and create the list inside the function body instead. • match / case requires Python 3.10 or newer — check your production runtime before relying on it; FastAPI and most AI SDKs already require 3.10+, so this is rarely a real blocker today. • Always compare to None with is None / is not None, never == None. == invokes __eq__, which a poorly written class could override; is compares identity and can never be fooled. • A slice never throws on an out-of-range bound. If your logic depends on knowing a list was too short, check len(items) explicitly — do not rely on a slice to fail loudly, because it will not.
+
+4.10 Challenge Tasks • Level 1: Write a one-line list comprehension that returns only the even
+
+Code example omitted from narration. See the full PDF for the code.
+
+• Level 3: Extend build_report() with a dict comprehension that also computes each band’s total payroll cost.
+
+Code example omitted from narration. See the full PDF for the code.
+
+implementations line by line and note every place Python needed fewer lines — and every place it needed a comment C# didn’t.
+
+4.11 Cheat Sheet: Chapter 4 Summary
+
+Code example omitted from narration. See the full PDF for the code.
+
+Filter + project      Where().Select()             [x for x in seq if cond] Build a map           .ToDictionary()              {k: v for ... in ...} Ternary               cond ? a : b                 a if cond else b Multi-branch match    switch expression            match / case Falsy values          only false                   None, 0, "", [], {}, set() Null check            == null (safe)               is None (required, not ==)
+
+Next: Chapter 5 takes this same mindset into error handling — mapping C#’s try/catch/finally onto Python’s try/except/else/finally, and showing how
+
+FastAPI turns a raised exception into a clean JSON error response at the API boundary.
