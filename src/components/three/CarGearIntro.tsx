@@ -3,6 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { CarScene } from "./CarScene";
+import { playEngineIntro, soundPreference, setSoundPreference } from "@/lib/engineSound";
 
 const LINES = [
   "// shifting gears...",
@@ -47,6 +48,7 @@ function useTypedLines(active: boolean) {
 
 export default function CarGearIntro({ onDone }: { onDone: () => void }) {
   const [closing, setClosing] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
   const elapsedRef = useRef(0);
   const { shown, current } = useTypedLines(true);
 
@@ -60,6 +62,22 @@ export default function CarGearIntro({ onDone }: { onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    // Reflect any earlier choice in the icon, and try to honor it — browsers
+    // may still block this without a fresh gesture, in which case it's a
+    // silent no-op and the person can just tap the button instead.
+    const wantsSound = soundPreference();
+    queueMicrotask(() => setSoundOn(wantsSound));
+    if (wantsSound) playEngineIntro();
+  }, []);
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundPreference(next);
+    if (next) playEngineIntro();
+  }
+
   return (
     <div
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--bg)] transition-opacity duration-500 ${
@@ -67,12 +85,21 @@ export default function CarGearIntro({ onDone }: { onDone: () => void }) {
       }`}
       aria-hidden={closing}
     >
-      <button
-        onClick={onDone}
-        className="absolute top-5 right-5 text-xs text-[var(--muted)] hover:text-[var(--text)] border border-[var(--border)] rounded-md px-3 py-1.5"
-      >
-        Skip →
-      </button>
+      <div className="absolute top-5 right-5 flex items-center gap-2">
+        <button
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          className="text-xs text-[var(--muted)] hover:text-[var(--text)] border border-[var(--border)] rounded-md px-3 py-1.5"
+        >
+          {soundOn ? "🔊 Engine sound on" : "🔈 Play engine sound"}
+        </button>
+        <button
+          onClick={onDone}
+          className="text-xs text-[var(--muted)] hover:text-[var(--text)] border border-[var(--border)] rounded-md px-3 py-1.5"
+        >
+          Skip →
+        </button>
+      </div>
       <div className="w-full max-w-md h-56 sm:h-64">
         <Canvas camera={{ position: [0, 1.1, 5], fov: 42 }} dpr={[1, 1.6]}>
           <CarScene variant="intro" elapsedRef={elapsedRef} />

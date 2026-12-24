@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import InstallButton from "./InstallButton";
 import ThemeToggle from "./ThemeToggle";
+import BookLogo from "./BookLogo";
 import { withBasePath } from "@/lib/basePath";
 
 const CarGearAmbient = dynamic(() => import("./three/CarGearIntro").then((m) => m.CarGearAmbient), {
@@ -17,9 +18,16 @@ export default function Header({ repoUrl }: { repoUrl: string }) {
       </div>
       <div className="relative px-5 pt-7 pb-5 max-w-2xl mx-auto">
         <div className="mono text-[11px] text-[var(--accent2)] mb-2">$ now_playing --book=&quot;csharp_to_python_ai&quot;</div>
-        <h1 className="text-[20px] sm:text-[22px] font-bold text-[var(--text)] leading-tight">
-          C# to Python &amp; AI
-        </h1>
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="flex items-center gap-2.5 text-left -ml-0.5 group"
+          aria-label="Back to top"
+        >
+          <BookLogo />
+          <h1 className="text-[20px] sm:text-[22px] font-bold text-[var(--text)] leading-tight group-hover:text-[var(--accent)] transition-colors">
+            C# to Python &amp; AI
+          </h1>
+        </button>
         <p className="text-[13px] text-[var(--muted)] mt-1.5 max-w-md">
           Shifting gears from Enterprise .NET to Production GenAI — listen with headphones, like a podcast.
         </p>

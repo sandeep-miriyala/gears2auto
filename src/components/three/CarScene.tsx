@@ -71,6 +71,67 @@ function Wheel({ position }: { position: [number, number, number] }) {
   );
 }
 
+const PARTICLE_COUNT = 14;
+
+/** Small puff-of-exhaust / spark trail behind the car — purely cosmetic. */
+function ExhaustTrail({ carRef, active }: { carRef: React.RefObject<THREE.Group | null>; active: boolean }) {
+  const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const state = useRef(
+    Array.from({ length: PARTICLE_COUNT }, () => ({ life: 0, x: 0, y: -0.3, z: 0 }))
+  );
+  const spawnTimer = useRef(0);
+  const nextSlot = useRef(0);
+
+  useFrame((_, delta) => {
+    const carX = carRef.current ? carRef.current.position.x : 0;
+    spawnTimer.current += delta;
+    if (active && carRef.current && spawnTimer.current > 0.045) {
+      spawnTimer.current = 0;
+      const i = nextSlot.current;
+      nextSlot.current = (i + 1) % PARTICLE_COUNT;
+      state.current[i] = {
+        life: 0.55,
+        x: carX - 1.1 + (Math.random() - 0.5) * 0.1,
+        y: -0.22 + Math.random() * 0.1,
+        z: (Math.random() - 0.5) * 0.6,
+      };
+    }
+    state.current.forEach((p, i) => {
+      const mesh = meshRefs.current[i];
+      if (!mesh) return;
+      if (p.life <= 0) {
+        mesh.visible = false;
+        return;
+      }
+      p.life -= delta;
+      p.x -= delta * 0.5;
+      p.y += delta * 0.35;
+      mesh.visible = true;
+      mesh.position.set(p.x, p.y, p.z);
+      const t = Math.max(0, p.life / 0.55);
+      mesh.scale.setScalar(0.05 + (1 - t) * 0.12);
+      (mesh.material as THREE.MeshBasicMaterial).opacity = t * 0.5;
+    });
+  });
+
+  return (
+    <group>
+      {Array.from({ length: PARTICLE_COUNT }).map((_, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            meshRefs.current[i] = el;
+          }}
+          visible={false}
+        >
+          <sphereGeometry args={[1, 8, 8]} />
+          <meshBasicMaterial color="#9fb4c9" transparent opacity={0} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Car({ x }: { x: number }) {
   return (
     <group position={[x, -0.25, 0]}>
@@ -112,6 +173,7 @@ export function CarScene({
   const carRef = useRef<THREE.Group>(null);
   const startX = variant === "intro" ? -6 : 0;
   const xRef = useRef(startX);
+  const settled = useRef(false);
 
   useFrame((state, delta) => {
     if (elapsedRef) elapsedRef.current += delta;
@@ -119,6 +181,16 @@ export function CarScene({
       const target = 0;
       xRef.current += (target - xRef.current) * Math.min(1, delta * 1.8);
       if (carRef.current) carRef.current.position.x = xRef.current;
+
+      // a slow cinematic dolly-in while the car arrives, settling once it's close
+      if (!settled.current) {
+        const dist = Math.abs(target - xRef.current);
+        const cam = state.camera;
+        cam.position.z += (5.05 - cam.position.z) * Math.min(1, delta * 1.4);
+        cam.position.y += (1.05 - cam.position.y) * Math.min(1, delta * 1.4);
+        cam.lookAt(0, 0.15, 0);
+        if (dist < 0.03) settled.current = true;
+      }
     }
   });
 
@@ -135,6 +207,7 @@ export function CarScene({
       <group ref={carRef} position={[startX, 0, 0]}>
         <Car x={0} />
       </group>
+      <ExhaustTrail carRef={carRef} active={variant === "intro"} />
     </>
   );
 }

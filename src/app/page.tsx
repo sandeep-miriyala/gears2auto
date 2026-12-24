@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import ChapterList from "@/components/ChapterList";
 import PlayerBar from "@/components/PlayerBar";
 import VoiceWarning from "@/components/VoiceWarning";
+import BackToTop from "@/components/BackToTop";
 import { useChapters, useChapterText } from "@/hooks/useChapters";
 import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import { useProgress } from "@/hooks/useProgress";
@@ -125,6 +126,8 @@ export default function Home() {
       </main>
 
       <Footer repoUrl={REPO_URL} />
+
+      <BackToTop />
 
       <PlayerBar
         title={
