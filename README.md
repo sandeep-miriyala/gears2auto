@@ -65,6 +65,20 @@ code blocks already stripped out with a short spoken note in their place). Edit 
 file directly — no rebuild step needed locally beyond `npm run dev`; on GitHub,
 just commit and push, and the Action redeploys it.
 
+## Google Analytics
+
+Already connected — `src/components/GoogleAnalytics.tsx` has `sandeep-miriyala`'s
+GA4 Measurement ID (`G-L5X9D9MV6Z`, property "Gears2Auto") baked in as the
+default. Nothing to configure; every visit to the deployed site is tracked.
+
+If you ever want to point this at a *different* GA4 property (e.g. reusing this
+project for another site), you don't have to edit the code — set a GitHub Actions
+repo **Variable** named `NEXT_PUBLIC_GA_ID` (Settings → Secrets and variables →
+Actions → Variables tab) with the new `G-...` ID, and it overrides the built-in
+default on the next deploy. For local testing of a different ID, copy
+`.env.local.example` to `.env.local` and set it there instead (git-ignored, never
+committed).
+
 ## Notes and limitations
 
 - **Voice quality depends on the visitor's device** — it uses whatever TTS voice

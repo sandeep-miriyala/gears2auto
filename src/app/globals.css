@@ -14,6 +14,24 @@
   --warn: #f0883e;
   --danger: #f85149;
   --font-mono-ui: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+/* Applied to <html> by ThemeToggle; default (no class) is dark, as above. */
+:root.theme-light {
+  --bg: #f4f6fa;
+  --bg-elevated: #ffffff;
+  --panel: #ffffff;
+  --panel-hover: #eef2f8;
+  --border: #dde3ec;
+  --text: #1b2430;
+  --muted: #5b6b82;
+  --accent: #2e6fc9;
+  --accent-soft: rgba(46, 111, 201, 0.1);
+  --accent2: #1f8a46;
+  --warn: #b8690f;
+  --danger: #c23327;
+  color-scheme: light;
 }
 
 @theme inline {

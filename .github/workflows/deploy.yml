@@ -34,6 +34,9 @@ jobs:
         env:
           # The repo name becomes the GitHub Pages sub-path, e.g. /gears2auto
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          # Set in: repo Settings → Secrets and variables → Actions → Variables tab.
+          # Leave the variable unset/empty and Google Analytics is simply skipped.
+          NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
         run: npm run build
 
       - name: Add .nojekyll

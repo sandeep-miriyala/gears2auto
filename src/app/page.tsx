@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import ChapterList from "@/components/ChapterList";
 import PlayerBar from "@/components/PlayerBar";
 import VoiceWarning from "@/components/VoiceWarning";
@@ -122,6 +123,8 @@ export default function Home() {
           audio; open the downloaded PDF alongside for those.
         </p>
       </main>
+
+      <Footer repoUrl={REPO_URL} />
 
       <PlayerBar
         title={

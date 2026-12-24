@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import InstallButton from "./InstallButton";
+import ThemeToggle from "./ThemeToggle";
 import { withBasePath } from "@/lib/basePath";
 
 const CarGearAmbient = dynamic(() => import("./three/CarGearIntro").then((m) => m.CarGearAmbient), {
@@ -31,14 +32,15 @@ export default function Header({ repoUrl }: { repoUrl: string }) {
             ⬇ Download PDF
           </a>
           <a
-            href={repoUrl}
+            href={`${repoUrl}/stargazers`}
             target="_blank"
             rel="noopener"
-            className="text-xs sm:text-[13px] font-semibold rounded-lg border border-[var(--border)] bg-[var(--panel)] hover:bg-[var(--panel-hover)] px-3 py-2 flex items-center gap-1.5"
+            className="text-xs sm:text-[13px] font-semibold rounded-lg border border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] hover:brightness-110 px-3 py-2 flex items-center gap-1.5"
           >
-            ★ View on GitHub
+            ⭐ Star on GitHub
           </a>
           <InstallButton />
+          <ThemeToggle />
         </div>
       </div>
     </header>
